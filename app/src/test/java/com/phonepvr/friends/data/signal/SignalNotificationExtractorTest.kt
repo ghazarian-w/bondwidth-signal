@@ -60,13 +60,22 @@ class SignalNotificationExtractorTest {
         val intent = PendingIntent.getActivity(
             context, 0, Intent(Intent.ACTION_VIEW), PendingIntent.FLAG_IMMUTABLE,
         )
-        return Notification.Builder(context, "signal-messages")
+        val notification = Notification.Builder(context, "signal-messages")
             .setContentTitle("Mom")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentIntent(intent)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setStyle(style)
             .build()
+        // The framework MessagingStyle does not populate EXTRA_PEOPLE_LIST;
+        // NotificationCompat does (and Signal builds with NotificationCompat).
+        // Add it by hand — user included, as compat posts it — so the
+        // extractor's people-list path (and its user filtering) is exercised.
+        notification.extras.putParcelableArrayList(
+            Notification.EXTRA_PEOPLE_LIST,
+            arrayListOf(user, other),
+        )
+        return notification
     }
 
     @Test

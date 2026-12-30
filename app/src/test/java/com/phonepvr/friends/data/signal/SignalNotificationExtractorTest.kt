@@ -1,0 +1,103 @@
+package com.phonepvr.friends.data.signal
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.Intent
+import android.net.Uri
+import android.os.Process
+import android.service.notification.StatusBarNotification
+import com.phonepvr.friends.domain.model.SignalKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * The extractor is the thin Android-shaped edge of the parser: it turns a
+ * posted Signal notification's extras (MessagingStyle people + messages)
+ * into the plain data the parser consumes. Message text is carried through
+ * only so the parser can recognise Signal's missed-call system messages;
+ * it is never persisted.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SignalNotificationExtractorTest {
+
+    private val t0 = 1_700_000_000_000L
+    private val lookupUri: Uri =
+        Uri.parse("content://com.android.contacts/contacts/lookup/0r1-abc/42")
+
+    private fun sbn(notification: Notification, postTime: Long = t0): StatusBarNotification =
+        StatusBarNotification(
+            "org.thoughtcrime.securesms",
+            "org.thoughtcrime.securesms",
+            7,
+            "mom-thread",
+            0,
+            0,
+            notification,
+            Process.myUserHandle(),
+            null,
+            postTime,
+        )
+
+    private fun messagingNotification(
+        messages: List<Pair<String, Notification.Person>>,
+    ): Notification {
+        val context = RuntimeEnvironment.getApplication()
+        val user = Notification.Person.Builder().setName("Me").build()
+        val other = Notification.Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val style = Notification.MessagingStyle(user)
+            .setConversationTitle("Mom")
+        messages.forEach { (text, sender) ->
+            style.addMessage(text, t0, if (sender.name == "Me") user else other)
+        }
+        val intent = PendingIntent.getActivity(
+            context, 0, Intent(Intent.ACTION_VIEW), PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Builder(context, "signal-messages")
+            .setContentTitle("Mom")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentIntent(intent)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .setStyle(style)
+            .build()
+    }
+
+    @Test
+    fun extractsPeopleMessagesAndTitle() {
+        val mom = Notification.Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val notification = messagingNotification(listOf("See you Saturday" to mom))
+
+        val data = SignalNotificationExtractor.extract(sbn(notification))
+
+        assertEquals("org.thoughtcrime.securesms", data.packageName)
+        assertEquals(Notification.CATEGORY_MESSAGE, data.category)
+        assertEquals("Mom", data.title)
+        assertEquals(1, data.people.size)
+        assertEquals(lookupUri.toString(), data.people.single().uri)
+        assertEquals(1, data.messages.size)
+        assertEquals("See you Saturday", data.messages.single().text)
+        assertEquals(t0, data.messages.single().timestampMillis)
+        assertEquals(false, data.messages.single().isFromUser)
+
+        // And the plain-data result parses end to end.
+        val parsed = SignalNotificationParser.parse(data)
+        assertEquals(SignalKind.MESSAGE, parsed?.kind)
+        assertEquals("0r1-abc", parsed?.contactLookupKey)
+        assertTrue(parsed != null)
+    }
+
+    @Test
+    fun ownMessagesAreFlaggedAsFromTheUser() {
+        val me = Notification.Person.Builder().setName("Me").build()
+        val mom = Notification.Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val notification = messagingNotification(listOf("hi" to mom, "on my way" to me))
+
+        val data = SignalNotificationExtractor.extract(sbn(notification))
+        assertEquals(listOf(false, true), data.messages.map { it.isFromUser })
+    }
+}

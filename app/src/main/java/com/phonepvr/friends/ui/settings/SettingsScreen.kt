@@ -88,6 +88,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isDefaultDialer by viewModel.isDefaultDialer.collectAsStateWithLifecycle()
+    val signalAccessGranted by viewModel.signalAccessGranted.collectAsStateWithLifecycle()
     val exportState by viewModel.exportState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val callHistoryExportState by viewModel.callHistoryExportState.collectAsStateWithLifecycle()
@@ -140,6 +141,7 @@ fun SettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshDialerRoleState()
+                viewModel.refreshSignalAccessState()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -373,6 +375,64 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.clickable { onOpenSpeedDial() },
             )
+
+            HorizontalDivider()
+            SectionHeader("Signal")
+            // Switching on also opens Android's notification-access settings
+            // when the system grant is missing — the toggle alone cannot
+            // grant it (and the listener stays inert until the user does).
+            val onSignalTrackingChange: (Boolean) -> Unit = { wantOn ->
+                viewModel.setSignalTrackingEnabled(wantOn)
+                if (wantOn && !signalAccessGranted) {
+                    runCatching { context.startActivity(viewModel.makeSignalAccessIntent()) }
+                }
+            }
+            ListItem(
+                headlineContent = { Text("Track Signal chats") },
+                supportingContent = {
+                    Text(
+                        "Incoming Signal messages from tracked people count as contact, so " +
+                            "check-in cadence reflects Signal too — even if you never use the " +
+                            "phone network. Only who wrote and when is looked at; message text " +
+                            "is never stored. Messages you send inside Signal aren't seen, but " +
+                            "their replies are." +
+                            if (settings.signalTrackingEnabled && !signalAccessGranted) {
+                                " Notification access isn't granted yet — tap below to allow it."
+                            } else {
+                                ""
+                            },
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = settings.signalTrackingEnabled,
+                        onCheckedChange = onSignalTrackingChange,
+                    )
+                },
+                modifier = Modifier.clickable {
+                    onSignalTrackingChange(!settings.signalTrackingEnabled)
+                },
+            )
+            if (settings.signalTrackingEnabled) {
+                ListItem(
+                    headlineContent = { Text("Notification access") },
+                    supportingContent = {
+                        Text(
+                            if (signalAccessGranted) {
+                                "Granted. Bondwidth can notice incoming Signal chats."
+                            } else {
+                                "Not granted. Tap to allow it in system Settings. If the " +
+                                    "switch is greyed out, first choose “Allow restricted " +
+                                    "settings” for Bondwidth in its App info " +
+                                    "(sideloaded installs on Android 13+)."
+                            },
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        runCatching { context.startActivity(viewModel.makeSignalAccessIntent()) }
+                    },
+                )
+            }
 
             HorizontalDivider()
             SectionHeader("Security")

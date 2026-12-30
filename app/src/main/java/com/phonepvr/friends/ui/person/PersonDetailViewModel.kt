@@ -276,7 +276,7 @@ class PersonDetailViewModel @Inject constructor(
             val cutoff = System.currentTimeMillis() - SUMMARY_WINDOW_MILLIS
             val inWindow = entries.filter { it.occurredAt >= cutoff }
             val callSeconds = inWindow
-                .filter { it.type == InteractionType.CALL }
+                .filter { it.type == InteractionType.CALL || it.type == InteractionType.SIGNAL }
                 .sumOf { it.callDurationSeconds ?: 0L }
             InteractionSummary(inWindow.size, callSeconds)
         }

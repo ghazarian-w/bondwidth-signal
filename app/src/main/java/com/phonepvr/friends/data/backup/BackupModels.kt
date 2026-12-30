@@ -20,8 +20,13 @@ import kotlinx.serialization.Serializable
  * v3 added optional call direction + duration on [BackupTimelineEntry] and
  * [BackupPendingConfirmation]. v1 and v2 backups still import, with the new
  * fields restored as null.
+ *
+ * v4 added the SIGNAL interaction type and SIGNAL_NOTIFICATION entry source.
+ * Enum vocabulary is part of the format here — older builds read those
+ * strings with valueOf and would crash — so the version check refusing a v4
+ * backup on an older build is the protection. v1–v3 backups still import.
  */
-const val BACKUP_SCHEMA_VERSION = 3
+const val BACKUP_SCHEMA_VERSION = 4
 
 /**
  * The complete, self-contained contents of a backup. Enum fields are stored

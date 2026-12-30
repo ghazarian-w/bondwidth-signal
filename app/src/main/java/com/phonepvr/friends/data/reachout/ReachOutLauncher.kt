@@ -21,7 +21,8 @@ enum class ReachOutMethod {
     val interactionType: InteractionType
         get() = when (this) {
             CALL -> InteractionType.CALL
-            SMS, WHATSAPP, SIGNAL -> InteractionType.MESSAGE
+            SMS, WHATSAPP -> InteractionType.MESSAGE
+            SIGNAL -> InteractionType.SIGNAL
         }
 }
 

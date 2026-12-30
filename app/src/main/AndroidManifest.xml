@@ -235,6 +235,27 @@
         </service>
 
         <!--
+          Signal contact detection: Android binds this listener only after
+          the user grants notification access in system Settings (and the
+          in-app Settings → Signal toggle is on). It notices incoming Signal
+          chats/calls so they can count toward a bond's cadence; the parser
+          reads attribution metadata only, never message text. Declared
+          without notification filter types on purpose: Signal's message
+          and call notifications don't reliably carry conversation
+          shortcuts across versions, so the parser filters by package
+          instead. No network permission is involved.
+        -->
+        <service
+            android:name=".service.SignalNotificationListenerService"
+            android:exported="false"
+            android:label="@string/signal_notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!--
           InCallActivity — separate from MainActivity so it can be launched
           over the lock screen during an incoming call without colliding
           with the normal app stack. setShowWhenLocked + setTurnScreenOn

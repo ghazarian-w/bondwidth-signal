@@ -1283,18 +1283,25 @@ private fun entryAccentColor(entry: TimelineEntryEntity): Color = when (entry.ty
         ?: MaterialTheme.colorScheme.primary
     InteractionType.MEET -> MaterialTheme.colorScheme.secondary
     InteractionType.MESSAGE -> MaterialTheme.colorScheme.tertiary
+    // Signal shares the chat colour; the headline names the channel.
+    InteractionType.SIGNAL -> MaterialTheme.colorScheme.tertiary
     InteractionType.OTHER -> MaterialTheme.colorScheme.outlineVariant
 }
 
 private fun entryHeadline(entry: TimelineEntryEntity): String {
-    if (entry.type != InteractionType.CALL) return interactionLabel(entry.type)
+    if (entry.type != InteractionType.CALL && entry.type != InteractionType.SIGNAL) {
+        return interactionLabel(entry.type)
+    }
+    // Signal entries carry a direction only for calls detected while ringing
+    // (or missed); a direction-less Signal entry is a chat.
+    val isSignal = entry.type == InteractionType.SIGNAL
     val base = when (entry.callDirection) {
-        CallType.INCOMING -> "Incoming call"
-        CallType.OUTGOING -> "Outgoing call"
-        CallType.MISSED -> "Missed call"
-        CallType.REJECTED -> "Rejected call"
-        CallType.BLOCKED -> "Blocked call"
-        null -> "Call"
+        CallType.INCOMING -> if (isSignal) "Incoming Signal call" else "Incoming call"
+        CallType.OUTGOING -> if (isSignal) "Outgoing Signal call" else "Outgoing call"
+        CallType.MISSED -> if (isSignal) "Missed Signal call" else "Missed call"
+        CallType.REJECTED -> if (isSignal) "Rejected Signal call" else "Rejected call"
+        CallType.BLOCKED -> if (isSignal) "Blocked Signal call" else "Blocked call"
+        null -> if (isSignal) "Signal" else "Call"
     }
     val duration = entry.callDurationSeconds
     return if (duration != null && duration > 0L) {

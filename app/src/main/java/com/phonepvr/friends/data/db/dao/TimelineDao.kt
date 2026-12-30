@@ -60,4 +60,16 @@ interface TimelineDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM timeline_entries WHERE callDedupKey = :key)")
     suspend fun existsByCallDedupKey(key: String): Boolean
+
+    /**
+     * Latest Signal contact that moved the cadence clock, from any source
+     * (automatic notification entries and manually logged Signal chats alike).
+     * The Signal listener compares against this to coalesce a conversation's
+     * burst of notifications into one entry (see SignalContactRule).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'SIGNAL' AND countsAsContact = 1",
+    )
+    suspend fun latestSignalContactAt(personId: Long): Long?
 }

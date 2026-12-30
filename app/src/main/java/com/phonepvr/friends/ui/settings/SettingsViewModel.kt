@@ -9,6 +9,7 @@ import com.phonepvr.friends.data.calllog.CallHistoryCsv
 import com.phonepvr.friends.data.calllog.CallLogReader
 import com.phonepvr.friends.data.calllog.CallLogWriter
 import com.phonepvr.friends.data.contacts.ContactsReader
+import com.phonepvr.friends.data.signal.SignalNotificationAccess
 import com.phonepvr.friends.data.contacts.VCardBuilder
 import com.phonepvr.friends.data.contacts.VCardImporter
 import com.phonepvr.friends.data.settings.AppSettings
@@ -61,6 +62,21 @@ class SettingsViewModel @Inject constructor(
 
     private val _isDefaultDialer = MutableStateFlow(dialerRoleManager.isDefaultDialer())
     val isDefaultDialer: StateFlow<Boolean> = _isDefaultDialer.asStateFlow()
+
+    private val _signalAccessGranted =
+        MutableStateFlow(SignalNotificationAccess.isGranted(appContext))
+    /** Whether Android has granted the Signal notification listener access. */
+    val signalAccessGranted: StateFlow<Boolean> = _signalAccessGranted.asStateFlow()
+
+    /** Re-read after returning from the notification-access settings screen. */
+    fun refreshSignalAccessState(): Boolean {
+        val granted = SignalNotificationAccess.isGranted(appContext)
+        _signalAccessGranted.value = granted
+        return granted
+    }
+
+    /** Deep link to this app's notification-access toggle in system Settings. */
+    fun makeSignalAccessIntent(): Intent = SignalNotificationAccess.settingsIntent(appContext)
 
     /**
      * Re-read after returning from the role picker. Returns the fresh state
@@ -133,6 +149,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setBlockHiddenCallers(enabled: Boolean) = runUpdate {
         settingsRepository.setBlockHiddenCallers(enabled)
+    }
+
+    fun setSignalTrackingEnabled(enabled: Boolean) = runUpdate {
+        settingsRepository.setSignalTrackingEnabled(enabled)
     }
 
     fun setBackupNudgeIntervalDays(days: Int) = runUpdate {

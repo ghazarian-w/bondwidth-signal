@@ -54,6 +54,7 @@ object SignalNotificationExtractor {
     private const val KEY_SENDER_NAME = "sender"
     private const val KEY_TEXT = "text"
     private const val KEY_TIMESTAMP = "timestamp"
+    private const val KEY_TIMESTAMP_FALLBACK = "time"
 
     // Notification.FLAG_ONGOING, spelled out: the constant is no longer in
     // the API 36 stub this compiles against, but the flag value is stable.
@@ -88,7 +89,11 @@ object SignalNotificationExtractor {
             val legacySenderName = bundle.getCharSequence(KEY_SENDER_NAME)?.toString()
             val senderName = senderPerson?.name ?: legacySenderName
             SignalMessageRef(
-                timestampMillis = bundle.getLong(KEY_TIMESTAMP, 0L),
+                // Framework/compat bundles normally carry "timestamp", but it
+                // has been observed missing (0) in some environments — the
+                // parser falls back to the notification's post time then.
+                timestampMillis = bundle.getLong(KEY_TIMESTAMP, 0L)
+                    .takeIf { it > 0L } ?: bundle.getLong(KEY_TIMESTAMP_FALLBACK, 0L),
                 text = bundle.getCharSequence(KEY_TEXT)?.toString(),
                 senderName = senderName,
                 senderUri = senderPerson?.uri,

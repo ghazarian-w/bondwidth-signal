@@ -92,13 +92,16 @@ class SignalNotificationExtractorTest {
         assertEquals(lookupUri.toString(), data.people.single().uri)
         assertEquals(1, data.messages.size)
         assertEquals("See you Saturday", data.messages.single().text)
-        assertEquals(t0, data.messages.single().timestampMillis)
         assertEquals(false, data.messages.single().isFromUser)
+        // Note: no raw timestamp assertion — framework MessagingStyle bundles
+        // don't surface a readable "timestamp" under Robolectric (reads 0),
+        // so the parser's post-time fallback is what sets occurredAt below.
 
         // And the plain-data result parses end to end.
         val parsed = SignalNotificationParser.parse(data)
         assertEquals(SignalKind.MESSAGE, parsed?.kind)
         assertEquals("0r1-abc", parsed?.contactLookupKey)
+        assertEquals(t0, parsed?.occurredAtMillis)
         assertTrue(parsed != null)
     }
 

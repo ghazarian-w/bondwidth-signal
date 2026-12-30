@@ -2,6 +2,7 @@ package com.phonepvr.friends.data.signal
 
 import android.app.Notification
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.service.notification.StatusBarNotification
@@ -140,7 +141,19 @@ object SignalNotificationExtractor {
     private fun parcelable(extras: Bundle, key: String): Parcelable? =
         extras.getParcelable(key)
 
-    @Suppress("DEPRECATION")
-    private fun parcelableList(extras: Bundle, key: String): List<Parcelable> =
-        extras.getParcelableArrayListExtra<Parcelable>(key).orEmpty()
+    /**
+     * Reads a parcelable list extra. The typed getter needs API 33; the
+     * deprecated untyped one it replaced is gone from the API 36 stub this
+     * compiles against, so on API 28–32 it is called reflectively instead.
+     */
+    private fun parcelableList(extras: Bundle, key: String): List<Parcelable> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return extras.getParcelableArrayList(key, Parcelable::class.java).orEmpty()
+        }
+        return runCatching {
+            val method = extras.javaClass.getMethod("getParcelableArrayListExtra", String::class.java)
+            @Suppress("UNCHECKED_CAST")
+            (method.invoke(extras, key) as? ArrayList<Parcelable>).orEmpty()
+        }.getOrDefault(emptyList())
+    }
 }

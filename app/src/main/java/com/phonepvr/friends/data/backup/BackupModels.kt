@@ -25,8 +25,11 @@ import kotlinx.serialization.Serializable
  * Enum vocabulary is part of the format here — older builds read those
  * strings with valueOf and would crash — so the version check refusing a v4
  * backup on an older build is the protection. v1–v3 backups still import.
+ *
+ * v5 added the optional per-person chat [BackupPerson.aliases]. v1–v4
+ * backups still import, with aliases restored as null.
  */
-const val BACKUP_SCHEMA_VERSION = 4
+const val BACKUP_SCHEMA_VERSION = 5
 
 /**
  * The complete, self-contained contents of a backup. Enum fields are stored
@@ -68,6 +71,8 @@ data class BackupPerson(
     val isArchived: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Added in v5. Newline-separated chat aliases; null for pre-v5 entries. */
+    val aliases: String? = null,
 )
 
 @Serializable
@@ -134,6 +139,7 @@ fun PersonEntity.toBackup(): BackupPerson = BackupPerson(
     isArchived = isArchived,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    aliases = aliases,
 )
 
 fun BackupPerson.toEntity(): PersonEntity = PersonEntity(
@@ -148,6 +154,7 @@ fun BackupPerson.toEntity(): PersonEntity = PersonEntity(
     isArchived = isArchived,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    aliases = aliases,
 )
 
 fun PhoneNumberEntity.toBackup(): BackupPhoneNumber = BackupPhoneNumber(

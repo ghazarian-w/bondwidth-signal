@@ -24,7 +24,7 @@ import com.phonepvr.friends.data.db.entity.TimelineEntryEntity
         TimelineEntryEntity::class,
         FavouriteContactEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -92,5 +92,17 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE people ADD COLUMN contactId INTEGER DEFAULT NULL")
+    }
+}
+
+/**
+ * Adds per-bond chat aliases (other names the person writes under, e.g. on
+ * Signal or Discord) so chat notifications can match a bond whose contact
+ * name differs. Nullable with no backfill: bonds start with no aliases until
+ * the user adds some.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE people ADD COLUMN aliases TEXT DEFAULT NULL")
     }
 }

@@ -5,6 +5,7 @@ import com.phonepvr.friends.data.db.dao.PersonDao
 import com.phonepvr.friends.data.db.dao.TimelineDao
 import com.phonepvr.friends.data.db.entity.PersonEntity
 import com.phonepvr.friends.data.db.entity.TimelineEntryEntity
+import com.phonepvr.friends.domain.model.BondNameMatcher
 import com.phonepvr.friends.domain.model.EntrySource
 import com.phonepvr.friends.domain.model.InteractionType
 import com.phonepvr.friends.domain.model.SignalContactRule
@@ -92,7 +93,10 @@ class SignalContactRepository @Inject constructor(
         val name = parsed.displayName?.trim().orEmpty()
         if (name.isEmpty()) return null
         return personDao.getAll()
-            .filter { !it.isArchived && it.displayName.equals(name, ignoreCase = true) }
+            .filter {
+                !it.isArchived &&
+                    BondNameMatcher.namesMatch(name, it.displayName, it.aliases)
+            }
             .singleOrNull()
     }
 

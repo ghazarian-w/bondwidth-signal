@@ -9,6 +9,7 @@ import com.phonepvr.friends.data.db.entity.PersonEntity
 import com.phonepvr.friends.data.db.entity.PhoneNumberEntity
 import com.phonepvr.friends.data.repository.PeopleRepository
 import com.phonepvr.friends.data.settings.SettingsRepository
+import com.phonepvr.friends.domain.model.BondNameMatcher
 import com.phonepvr.friends.domain.model.EventType
 import com.phonepvr.friends.ui.common.packDateDigits
 import com.phonepvr.friends.ui.common.parseDateDigits
@@ -43,6 +44,12 @@ data class PersonFormState(
     val birthday: DateFields = DateFields(),
     val anniversary: DateFields = DateFields(),
     val loading: Boolean = false,
+    /**
+     * Other names this person writes under in chat apps (Signal, Discord, …),
+     * one per line in the form. Always editable — aliases are bond-owned,
+     * even when the name comes from the address book.
+     */
+    val aliases: String = "",
 )
 
 @HiltViewModel
@@ -78,6 +85,7 @@ class AddEditPersonViewModel @Inject constructor(
                         relationshipTag = details.person.relationshipTag.orEmpty(),
                         cadenceTargetDays = details.person.cadenceTargetDays?.toString().orEmpty(),
                         notes = details.person.notes.orEmpty(),
+                        aliases = details.person.aliases.orEmpty(),
                         birthday = details.events
                             .firstOrNull { it.type == EventType.BIRTHDAY }
                             ?.toDateFields() ?: DateFields(),
@@ -120,6 +128,10 @@ class AddEditPersonViewModel @Inject constructor(
         }
     }
 
+    fun onAliasesChange(value: String) {
+        _form.value = _form.value.copy(aliases = value)
+    }
+
     fun onNotesChange(value: String) {
         _form.value = _form.value.copy(notes = value)
     }
@@ -155,6 +167,9 @@ class AddEditPersonViewModel @Inject constructor(
                     cadenceTargetDays = cadence,
                     notes = notes,
                     events = events,
+                    aliases = BondNameMatcher.formatAliases(
+                        BondNameMatcher.parseAliases(state.aliases),
+                    ),
                 )
                 onSaved()
             }
@@ -175,6 +190,9 @@ class AddEditPersonViewModel @Inject constructor(
                     relationshipTag = tag,
                     cadenceTargetDays = cadence,
                     notes = notes,
+                    aliases = BondNameMatcher.formatAliases(
+                        BondNameMatcher.parseAliases(state.aliases),
+                    ),
                     updatedAt = System.currentTimeMillis(),
                 ),
                 // Phones are owned by the contact — pass the loaded set back

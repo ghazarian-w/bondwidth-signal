@@ -9,6 +9,7 @@ import com.phonepvr.friends.data.db.entity.EventEntity
 import com.phonepvr.friends.data.db.entity.PersonEntity
 import com.phonepvr.friends.data.db.entity.PhoneNumberEntity
 import com.phonepvr.friends.data.db.relation.PersonWithDetails
+import com.phonepvr.friends.domain.model.BondNameMatcher
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 import javax.inject.Inject
@@ -51,6 +52,7 @@ class PeopleRepository @Inject constructor(
         cadenceTargetDays: Int? = null,
         notes: String? = null,
         events: List<EventEntity> = emptyList(),
+        aliases: String? = null,
     ): Long {
         val name = displayName.trim()
         require(name.isNotEmpty()) { "A manual bond needs a name." }
@@ -64,6 +66,9 @@ class PeopleRepository @Inject constructor(
                 notes = notes?.trim()?.ifBlank { null },
                 createdAt = now,
                 updatedAt = now,
+                aliases = BondNameMatcher.formatAliases(
+                    BondNameMatcher.parseAliases(aliases),
+                ),
             ),
             phoneNumbers = emptyList(),
             events = events,

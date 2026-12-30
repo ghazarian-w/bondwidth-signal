@@ -138,6 +138,21 @@ fun AddEditPersonScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            OutlinedTextField(
+                value = form.aliases,
+                onValueChange = viewModel::onAliasesChange,
+                label = { Text("Chat names (aliases)") },
+                supportingText = {
+                    Text(
+                        "Other names this person writes under in chat apps — " +
+                            "for example their Signal username or Discord handle. " +
+                            "One per line."
+                    )
+                },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             if (viewModel.isEditing) {
                 OutlinedButton(
                     onClick = { viewModel.delete(onDeleted) },

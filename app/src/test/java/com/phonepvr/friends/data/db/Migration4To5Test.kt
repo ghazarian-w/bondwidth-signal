@@ -126,7 +126,9 @@ class Migration4To5Test {
             .filter { !it.isSynthetic && !Modifier.isStatic(it.modifiers) }
             .map { it.name }
             .toSet()
-        assertEquals(entityFields, columns().keys)
+        // `aliases` arrived with database v6 (MIGRATION_5_6), so a table that
+        // has only been migrated 4 -> 5 cannot have it yet.
+        assertEquals(entityFields - "aliases", columns().keys)
     }
 
     @Test

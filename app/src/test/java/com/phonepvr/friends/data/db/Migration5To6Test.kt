@@ -27,7 +27,7 @@ class Migration5To6Test {
 
     @Before
     fun openVersion5Database() {
-        conn = DriverManager.getConnection("jdbc:sqlite::memory:\")")
+        conn = DriverManager.getConnection("jdbc:sqlite::memory:")")
         conn.createStatement().use { st ->
             // `people` exactly as Room created it for v5 (PersonEntity without aliases).
             st.execute(

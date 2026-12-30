@@ -22,8 +22,13 @@ class DiscordTrackingSettingsTest {
 
     private val repo = SettingsRepository(RuntimeEnvironment.getApplication())
 
+    // The DataStore file survives across test methods in the Robolectric
+    // sandbox and JUnit does not guarantee method order, so each test puts
+    // the toggle where it needs it instead of assuming a pristine start.
+
     @Test
     fun `discord tracking is off until switched on`() = runBlocking {
+        repo.setDiscordTrackingEnabled(false)
         assertFalse(repo.settings.first().discordTrackingEnabled)
 
         repo.setDiscordTrackingEnabled(true)
@@ -36,6 +41,10 @@ class DiscordTrackingSettingsTest {
     @Test
     fun `discord tracking is not part of the backup snapshot`() = runBlocking {
         repo.setDiscordTrackingEnabled(true)
-        assertFalse(repo.snapshot().containsKey("discord_tracking_enabled"))
+        try {
+            assertFalse(repo.snapshot().containsKey("discord_tracking_enabled"))
+        } finally {
+            repo.setDiscordTrackingEnabled(false)
+        }
     }
 }

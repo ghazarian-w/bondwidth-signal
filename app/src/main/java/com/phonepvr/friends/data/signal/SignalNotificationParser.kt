@@ -50,8 +50,9 @@ object SignalNotificationParser {
     )
 
     // android.app.Notification.CATEGORY_MESSAGE / CATEGORY_CALL values, kept
-    // as literals so this file stays Android-free.
-    private const val CATEGORY_MESSAGE = "message"
+    // as literals so this file stays Android-free. Note CATEGORY_MESSAGE is
+    // "msg", not "message" — the extractor integration test caught that.
+    private const val CATEGORY_MESSAGE = "msg"
     private const val CATEGORY_CALL = "call"
 
     /**

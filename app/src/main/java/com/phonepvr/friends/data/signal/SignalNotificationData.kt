@@ -15,7 +15,7 @@ data class SignalNotificationData(
     /** StatusBarNotification.key — stable across reposts of the same notification. */
     val notificationKey: String,
     val postTimeMillis: Long,
-    /** Notification.category (e.g. "message", "call"), or null when unset. */
+    /** Notification.category (e.g. "msg", "call"), or null when unset. */
     val category: String?,
     val isGroupSummary: Boolean,
     val isOngoing: Boolean,

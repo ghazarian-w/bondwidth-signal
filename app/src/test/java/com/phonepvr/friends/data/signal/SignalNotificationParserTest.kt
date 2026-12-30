@@ -28,7 +28,8 @@ class SignalNotificationParserTest {
 
     private fun data(
         packageName: String = signalPkg,
-        category: String? = "message",
+        // Notification.CATEGORY_MESSAGE's actual value is "msg", not "message".
+        category: String? = "msg",
         isGroupSummary: Boolean = false,
         isOngoing: Boolean = false,
         isGroupConversation: Boolean = false,

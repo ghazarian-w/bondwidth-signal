@@ -80,6 +80,7 @@ object SignalNotificationExtractor {
     private fun messagingUser(extras: Bundle): PersonSnapshot? =
         personSnapshot(parcelable(extras, Notification.EXTRA_MESSAGING_PERSON))
 
+    @Suppress("DEPRECATION")
     private fun messageRefs(extras: Bundle, userPerson: PersonSnapshot?): List<SignalMessageRef> {
         val bundles = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty()
         return bundles.mapNotNull { it as? Bundle }.map { bundle ->

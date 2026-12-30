@@ -1,6 +1,7 @@
 package com.phonepvr.friends.data.signal
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Person
 import android.content.Intent
@@ -39,6 +40,7 @@ class SignalNotificationExtractorTest {
             "mom-thread",
             0,
             0,
+            NotificationManager.IMPORTANCE_HIGH,
             notification,
             Process.myUserHandle(),
             null,
@@ -50,7 +52,7 @@ class SignalNotificationExtractorTest {
     ): Notification {
         val context = RuntimeEnvironment.getApplication()
         val user = Person.Builder().setName("Me").build()
-        val other = Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val other = Person.Builder().setName("Mom").setUri(lookupUri.toString()).build()
         val style = Notification.MessagingStyle(user)
             .setConversationTitle("Mom")
         messages.forEach { (text, sender) ->
@@ -70,7 +72,7 @@ class SignalNotificationExtractorTest {
 
     @Test
     fun extractsPeopleMessagesAndTitle() {
-        val mom = Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val mom = Person.Builder().setName("Mom").setUri(lookupUri.toString()).build()
         val notification = messagingNotification(listOf("See you Saturday" to mom))
 
         val data = SignalNotificationExtractor.extract(sbn(notification))
@@ -95,7 +97,7 @@ class SignalNotificationExtractorTest {
     @Test
     fun ownMessagesAreFlaggedAsFromTheUser() {
         val me = Person.Builder().setName("Me").build()
-        val mom = Person.Builder().setName("Mom").setUri(lookupUri).build()
+        val mom = Person.Builder().setName("Mom").setUri(lookupUri.toString()).build()
         val notification = messagingNotification(listOf("hi" to mom, "on my way" to me))
 
         val data = SignalNotificationExtractor.extract(sbn(notification))

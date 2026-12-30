@@ -130,8 +130,16 @@ object SignalNotificationExtractor {
         fun call(method: String): Any? = runCatching {
             parcelable.javaClass.getMethod(method).invoke(parcelable)
         }.getOrNull()
+        // getUri() returns a Uri on Notification.Person but the uri string on
+        // top-level android.app.Person (whose Builder.setUri takes a String);
+        // accept both shapes rather than binding to one platform variant.
+        val uri = when (val rawUri = call("getUri") ?: call("getUriString")) {
+            is Uri -> rawUri.toString()
+            is String -> rawUri
+            else -> null
+        }
         val snapshot = PersonSnapshot(
-            uri = (call("getUri") as? Uri)?.toString(),
+            uri = uri,
             name = (call("getName") as? CharSequence)?.toString(),
             key = call("getKey") as? String,
         )

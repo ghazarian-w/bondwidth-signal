@@ -72,4 +72,17 @@ interface TimelineDao {
             "WHERE personId = :personId AND type = 'SIGNAL' AND countsAsContact = 1",
     )
     suspend fun latestSignalContactAt(personId: Long): Long?
+
+    /**
+     * Latest Discord contact that moved the cadence clock, from any source
+     * (automatic notification entries and manually logged Discord chats
+     * alike). The Discord listener compares against this to coalesce a
+     * conversation's burst of notifications into one entry (see
+     * SignalContactRule's burst window, shared by both chat apps).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'DISCORD' AND countsAsContact = 1",
+    )
+    suspend fun latestDiscordContactAt(personId: Long): Long?
 }

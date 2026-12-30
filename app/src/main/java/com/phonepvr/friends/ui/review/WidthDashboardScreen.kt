@@ -804,5 +804,6 @@ private fun typeLabel(type: InteractionType): String = when (type) {
     InteractionType.MEET -> "Meet-ups"
     InteractionType.MESSAGE -> "Messages"
     InteractionType.SIGNAL -> "Signal"
+    InteractionType.DISCORD -> "Discord"
     InteractionType.OTHER -> "Other"
 }

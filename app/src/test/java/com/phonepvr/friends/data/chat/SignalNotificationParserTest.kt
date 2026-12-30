@@ -1,4 +1,4 @@
-package com.phonepvr.friends.data.signal
+package com.phonepvr.friends.data.chat
 
 import com.phonepvr.friends.domain.model.CallType
 import com.phonepvr.friends.domain.model.SignalKind
@@ -18,7 +18,7 @@ class SignalNotificationParserTest {
         at: Long = t0,
         senderName: String? = "Mom",
         senderUri: String? = lookupUri,
-    ) = SignalMessageRef(
+    ) = ChatMessageRef(
         timestampMillis = at,
         text = text,
         senderName = senderName,
@@ -34,11 +34,11 @@ class SignalNotificationParserTest {
         isOngoing: Boolean = false,
         isGroupConversation: Boolean = false,
         title: String? = "Mom",
-        people: List<SignalPersonRef> = listOf(SignalPersonRef(lookupUri, "Mom")),
-        messages: List<SignalMessageRef> = listOf(incoming()),
+        people: List<ChatPersonRef> = listOf(ChatPersonRef(lookupUri, "Mom")),
+        messages: List<ChatMessageRef> = listOf(incoming()),
         postTimeMillis: Long = t0,
         notificationKey: String = "0|org.thoughtcrime.securesms|7|null",
-    ) = SignalNotificationData(
+    ) = ChatNotificationData(
         packageName = packageName,
         notificationKey = notificationKey,
         postTimeMillis = postTimeMillis,
@@ -101,8 +101,8 @@ class SignalNotificationParserTest {
             SignalNotificationParser.parse(
                 data(
                     people = listOf(
-                        SignalPersonRef(lookupUri, "Mom"),
-                        SignalPersonRef("content://com.android.contacts/contacts/lookup/0x2/7", "Dad"),
+                        ChatPersonRef(lookupUri, "Mom"),
+                        ChatPersonRef("content://com.android.contacts/contacts/lookup/0x2/7", "Dad"),
                     ),
                 ),
             ),
@@ -111,7 +111,7 @@ class SignalNotificationParserTest {
 
     @Test
     fun echoesOfTheUsersOwnMessages_areIgnored() {
-        val ownEcho = SignalMessageRef(
+        val ownEcho = ChatMessageRef(
             timestampMillis = t0,
             text = "on my way",
             senderName = "Me",
@@ -147,7 +147,7 @@ class SignalNotificationParserTest {
         val parsed = SignalNotificationParser.parse(
             data(
                 title = "Mom",
-                people = listOf(SignalPersonRef(null, "Mom")),
+                people = listOf(ChatPersonRef(null, "Mom")),
                 messages = listOf(incoming(text = null, senderName = "Mom", senderUri = null)),
             ),
         )
@@ -160,7 +160,7 @@ class SignalNotificationParserTest {
     fun contactIdsWithoutLookupKeys_areParsed() {
         val parsed = SignalNotificationParser.parse(
             data(
-                people = listOf(SignalPersonRef("content://com.android.contacts/contacts/43", "Mom")),
+                people = listOf(ChatPersonRef("content://com.android.contacts/contacts/43", "Mom")),
                 messages = listOf(incoming(senderUri = "content://com.android.contacts/contacts/43")),
             ),
         )

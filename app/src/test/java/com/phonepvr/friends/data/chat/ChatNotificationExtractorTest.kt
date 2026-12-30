@@ -1,4 +1,4 @@
-package com.phonepvr.friends.data.signal
+package com.phonepvr.friends.data.chat
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
-class SignalNotificationExtractorTest {
+class ChatNotificationExtractorTest {
 
     private val t0 = 1_700_000_000_000L
     private val lookupUri: Uri =
@@ -83,7 +83,7 @@ class SignalNotificationExtractorTest {
         val mom = Person.Builder().setName("Mom").setUri(lookupUri.toString()).build()
         val notification = messagingNotification(listOf("See you Saturday" to mom))
 
-        val data = SignalNotificationExtractor.extract(sbn(notification))
+        val data = ChatNotificationExtractor.extract(sbn(notification))
 
         assertEquals("org.thoughtcrime.securesms", data.packageName)
         assertEquals(Notification.CATEGORY_MESSAGE, data.category)
@@ -112,7 +112,7 @@ class SignalNotificationExtractorTest {
         val mom = Person.Builder().setName("Mom").setUri(lookupUri.toString()).build()
         val notification = messagingNotification(listOf("hi" to mom, "on my way" to me))
 
-        val data = SignalNotificationExtractor.extract(sbn(notification))
+        val data = ChatNotificationExtractor.extract(sbn(notification))
         assertEquals(listOf(false, true), data.messages.map { it.isFromUser })
     }
 }

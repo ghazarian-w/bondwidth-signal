@@ -2,7 +2,7 @@ package com.phonepvr.friends.data.repository
 
 import androidx.room.Room
 import com.phonepvr.friends.data.db.FriendsDatabase
-import com.phonepvr.friends.data.signal.ParsedSignalNotification
+import com.phonepvr.friends.data.chat.ParsedSignalNotification
 import com.phonepvr.friends.data.signal.SignalContactRepository
 import com.phonepvr.friends.data.signal.SignalRecordResult
 import com.phonepvr.friends.domain.model.SignalKind

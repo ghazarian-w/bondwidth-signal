@@ -235,20 +235,20 @@
         </service>
 
         <!--
-          Signal contact detection: Android binds this listener only after
-          the user grants notification access in system Settings (and the
-          in-app Settings → Signal toggle is on). It notices incoming Signal
-          chats/calls so they can count toward a bond's cadence; the parser
-          reads attribution metadata only, never message text. Declared
-          without notification filter types on purpose: Signal's message
-          and call notifications don't reliably carry conversation
-          shortcuts across versions, so the parser filters by package
-          instead. No network permission is involved.
+          Chat contact detection (Signal and Discord): Android binds this
+          listener only after the user grants notification access in system
+          Settings (and the matching in-app Settings toggle is on). It
+          notices incoming Signal chats/calls and Discord direct messages so
+          they can count toward a bond's cadence; the parsers read
+          attribution metadata only, never message text. Declared without
+          notification filter types on purpose: neither app's notifications
+          reliably carry conversation shortcuts across versions, so the
+          parsers filter by package instead. No network permission involved.
         -->
         <service
-            android:name=".service.SignalNotificationListenerService"
+            android:name=".service.ChatNotificationListenerService"
             android:exported="false"
-            android:label="@string/signal_notification_listener_label"
+            android:label="@string/chat_notification_listener_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

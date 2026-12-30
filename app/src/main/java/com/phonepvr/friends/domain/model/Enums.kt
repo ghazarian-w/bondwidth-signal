@@ -17,6 +17,15 @@ enum class InteractionType {
      * over Signal get their own honest history instead of looking inactive.
      */
     SIGNAL,
+
+    /**
+     * Contact made through Discord — a direct-message chat. Deliberately
+     * separate from [MESSAGE] for the same reason as [SIGNAL]: for some
+     * people Discord is where staying in touch happens, and the history
+     * should say so honestly. (Server/channel chatter is not recorded;
+     * only direct messages between the user and one other person.)
+     */
+    DISCORD,
     OTHER,
 }
 
@@ -26,6 +35,9 @@ enum class EntrySource {
 
     /** Detected from a Signal notification by the notification listener. */
     SIGNAL_NOTIFICATION,
+
+    /** Detected from a Discord direct-message notification by the listener. */
+    DISCORD_NOTIFICATION,
 }
 
 /** What kind of Signal activity a notification represents. */

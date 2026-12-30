@@ -118,6 +118,12 @@ data class AppSettings(
      */
     val signalTrackingEnabled: Boolean = false,
     /**
+     * Count incoming Discord direct messages from tracked people as contact
+     * via the same notification listener. Off by default for the same reason
+     * as [signalTrackingEnabled], and likewise device-local / not backed up.
+     */
+    val discordTrackingEnabled: Boolean = false,
+    /**
      * Scheduled local backup (opt-in). Everything here is device-local and is
      * deliberately NOT part of the backup snapshot: a folder URI is meaningless on
      * another phone.
@@ -200,6 +206,8 @@ class SettingsRepository @Inject constructor(
                 speedDial = prefs[Keys.SPEED_DIAL]?.let { decodeSpeedDial(it) } ?: emptyMap(),
                 signalTrackingEnabled = prefs[Keys.SIGNAL_TRACKING]
                     ?: DEFAULTS.signalTrackingEnabled,
+                discordTrackingEnabled = prefs[Keys.DISCORD_TRACKING]
+                    ?: DEFAULTS.discordTrackingEnabled,
             )
         }
 
@@ -335,6 +343,10 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[Keys.SIGNAL_TRACKING] = enabled }
     }
 
+    suspend fun setDiscordTrackingEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.DISCORD_TRACKING] = enabled }
+    }
+
     /** Replaces the stored quick-reply messages. Trims and drops blanks. */
     suspend fun setQuickReplyMessages(messages: List<String>) {
         val cleaned = messages.map { it.trim() }.filter { it.isNotEmpty() }
@@ -440,6 +452,7 @@ class SettingsRepository @Inject constructor(
         val QUICK_REPLIES = stringPreferencesKey("quick_reply_messages")
         val SPEED_DIAL = stringPreferencesKey("speed_dial_map")
         val SIGNAL_TRACKING = booleanPreferencesKey("signal_tracking_enabled")
+        val DISCORD_TRACKING = booleanPreferencesKey("discord_tracking_enabled")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder_uri")
         val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")

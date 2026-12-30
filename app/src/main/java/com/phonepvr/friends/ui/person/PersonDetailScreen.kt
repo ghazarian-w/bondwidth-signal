@@ -1283,8 +1283,9 @@ private fun entryAccentColor(entry: TimelineEntryEntity): Color = when (entry.ty
         ?: MaterialTheme.colorScheme.primary
     InteractionType.MEET -> MaterialTheme.colorScheme.secondary
     InteractionType.MESSAGE -> MaterialTheme.colorScheme.tertiary
-    // Signal shares the chat colour; the headline names the channel.
+    // Signal and Discord share the chat colour; the headline names the channel.
     InteractionType.SIGNAL -> MaterialTheme.colorScheme.tertiary
+    InteractionType.DISCORD -> MaterialTheme.colorScheme.tertiary
     InteractionType.OTHER -> MaterialTheme.colorScheme.outlineVariant
 }
 

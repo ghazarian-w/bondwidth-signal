@@ -1,4 +1,4 @@
-package com.phonepvr.friends.data.signal
+package com.phonepvr.friends.data.chat
 
 import android.app.Notification
 import android.net.Uri
@@ -8,7 +8,7 @@ import android.os.Parcelable
 import android.service.notification.StatusBarNotification
 
 /**
- * Maps a posted [StatusBarNotification] to the plain [SignalNotificationData]
+ * Maps a posted [StatusBarNotification] to the plain [ChatNotificationData]
  * the parser consumes. This is the only Android-shaped code in the feature:
  * everything downstream (parsing, matching, burst coalescing) is pure and
  * JVM-tested.
@@ -26,14 +26,14 @@ import android.service.notification.StatusBarNotification
  * parcelables at all, so the legacy string extras are used on a
  * best-effort basis (display-name matching).
  */
-object SignalNotificationExtractor {
+object ChatNotificationExtractor {
 
-    fun extract(sbn: StatusBarNotification): SignalNotificationData {
+    fun extract(sbn: StatusBarNotification): ChatNotificationData {
         val notification = sbn.notification
         val extras = notification.extras
         val userPerson = messagingUser(extras)
 
-        return SignalNotificationData(
+        return ChatNotificationData(
             packageName = sbn.packageName,
             notificationKey = sbn.key,
             postTimeMillis = sbn.postTime,
@@ -60,18 +60,18 @@ object SignalNotificationExtractor {
     // the API 36 stub this compiles against, but the flag value is stable.
     private const val FLAG_ONGOING = 0x00000002
 
-    private fun peopleRefs(extras: Bundle, userPerson: PersonSnapshot?): List<SignalPersonRef> {
+    private fun peopleRefs(extras: Bundle, userPerson: PersonSnapshot?): List<ChatPersonRef> {
         val modern = parcelableList(extras, Notification.EXTRA_PEOPLE_LIST)
             .mapNotNull { personSnapshot(it) }
             .filterNot { userPerson != null && samePerson(it, userPerson) }
         if (modern.isNotEmpty()) {
-            return modern.map { SignalPersonRef(uri = it.uri, name = it.name) }
+            return modern.map { ChatPersonRef(uri = it.uri, name = it.name) }
         }
         // Pre-API-28 fallback: EXTRA_PEOPLE carried URI/phone strings.
         @Suppress("DEPRECATION")
         val legacy = extras.getStringArray(Notification.EXTRA_PEOPLE).orEmpty()
         return legacy.map { value ->
-            SignalPersonRef(
+            ChatPersonRef(
                 uri = value.takeIf { "://" in it },
                 name = value.takeIf { "://" !in it },
             )
@@ -82,13 +82,13 @@ object SignalNotificationExtractor {
         personSnapshot(parcelable(extras, Notification.EXTRA_MESSAGING_PERSON))
 
     @Suppress("DEPRECATION")
-    private fun messageRefs(extras: Bundle, userPerson: PersonSnapshot?): List<SignalMessageRef> {
+    private fun messageRefs(extras: Bundle, userPerson: PersonSnapshot?): List<ChatMessageRef> {
         val bundles = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty()
         return bundles.mapNotNull { it as? Bundle }.map { bundle ->
             val senderPerson = personSnapshot(parcelable(bundle, KEY_SENDER_PERSON))
             val legacySenderName = bundle.getCharSequence(KEY_SENDER_NAME)?.toString()
             val senderName = senderPerson?.name ?: legacySenderName
-            SignalMessageRef(
+            ChatMessageRef(
                 // Framework/compat bundles normally carry "timestamp", but it
                 // has been observed missing (0) in some environments — the
                 // parser falls back to the notification's post time then.

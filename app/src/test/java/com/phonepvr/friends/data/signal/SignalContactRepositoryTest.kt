@@ -1,6 +1,7 @@
 package com.phonepvr.friends.data.signal
 
 import androidx.room.Room
+import com.phonepvr.friends.data.chat.ParsedSignalNotification
 import com.phonepvr.friends.data.db.FriendsDatabase
 import com.phonepvr.friends.data.db.entity.PersonEntity
 import com.phonepvr.friends.data.db.entity.TimelineEntryEntity

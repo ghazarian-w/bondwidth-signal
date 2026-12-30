@@ -4,6 +4,7 @@ import com.phonepvr.friends.data.db.entity.PersonEntity
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BackupAliasesTest {
@@ -40,7 +41,8 @@ class BackupAliasesTest {
     }
 
     @Test
-    fun schemaVersionIs5() {
-        assertEquals(5, BACKUP_SCHEMA_VERSION)
+    fun schemaVersionIsAtLeast5ForAliases() {
+        // v5 added aliases; later versions (v6: Discord vocabulary) keep them.
+        assertTrue(BACKUP_SCHEMA_VERSION >= 5)
     }
 }

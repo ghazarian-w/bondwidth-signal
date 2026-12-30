@@ -1,4 +1,4 @@
-package com.phonepvr.friends.data.signal
+package com.phonepvr.friends.data.chat
 
 import com.phonepvr.friends.domain.model.CallType
 import com.phonepvr.friends.domain.model.SignalKind
@@ -67,7 +67,7 @@ object SignalNotificationParser {
         "missed video call",
     )
 
-    fun parse(data: SignalNotificationData): ParsedSignalNotification? {
+    fun parse(data: ChatNotificationData): ParsedSignalNotification? {
         if (data.packageName !in SUPPORTED_PACKAGES) return null
         if (data.isGroupSummary || data.isOngoing) return null
         if (data.isGroupConversation || data.people.size > 1) return null
@@ -120,7 +120,7 @@ object SignalNotificationParser {
      * latest sender, then the conversation title. Returns null when nothing
      * attributable is present (e.g. Signal's "No name or message" mode).
      */
-    private fun extractContact(data: SignalNotificationData, latest: SignalMessageRef?): Contact? {
+    private fun extractContact(data: ChatNotificationData, latest: ChatMessageRef?): Contact? {
         val uri = data.people.firstNotNullOfOrNull { it.uri } ?: latest?.senderUri
         val (lookupKey, contactId) = parseContactUri(uri)
         val displayName = listOfNotNull(

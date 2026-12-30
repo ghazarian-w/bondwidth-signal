@@ -1,6 +1,7 @@
 package com.phonepvr.friends.data.signal
 
 import android.database.sqlite.SQLiteConstraintException
+import com.phonepvr.friends.data.chat.ParsedSignalNotification
 import com.phonepvr.friends.data.db.dao.PersonDao
 import com.phonepvr.friends.data.db.dao.TimelineDao
 import com.phonepvr.friends.data.db.entity.PersonEntity

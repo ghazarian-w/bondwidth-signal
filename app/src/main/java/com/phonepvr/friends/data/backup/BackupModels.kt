@@ -28,8 +28,13 @@ import kotlinx.serialization.Serializable
  *
  * v5 added the optional per-person chat [BackupPerson.aliases]. v1–v4
  * backups still import, with aliases restored as null.
+ *
+ * v6 added the DISCORD interaction type and DISCORD_NOTIFICATION entry
+ * source. Same protection as v4: older builds read those strings with
+ * valueOf and would crash, so the version check refusing a v6 backup on an
+ * older build is the protection. v1–v5 backups still import.
  */
-const val BACKUP_SCHEMA_VERSION = 5
+const val BACKUP_SCHEMA_VERSION = 6
 
 /**
  * The complete, self-contained contents of a backup. Enum fields are stored

@@ -42,14 +42,18 @@ fun AddEditPersonScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Edit bond") },
+                title = { Text(if (viewModel.isEditing) "Edit bond" else "Add bond") },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.save(onDone) }) {
+                    // A manual bond needs at least a name to save.
+                    TextButton(
+                        onClick = { viewModel.save(onDone) },
+                        enabled = viewModel.isEditing || form.displayName.isNotBlank(),
+                    ) {
                         Text("Save")
                     }
                 },
@@ -64,15 +68,39 @@ fun AddEditPersonScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Name and phone numbers come from the linked contact, so they're
-            // shown read-only here — change them in the contact itself.
-            Text(form.displayName, style = MaterialTheme.typography.headlineSmall)
-            Text(
-                text = "Name and numbers come from this contact. " +
-                    "To change them, edit the contact.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (form.nameEditable) {
+                // No linked contact owns the name (manual bond, e.g. someone
+                // only on Signal): it's typed here, and Signal messages match
+                // it by this exact name.
+                OutlinedTextField(
+                    value = form.displayName,
+                    onValueChange = viewModel::onDisplayNameChange,
+                    label = { Text("Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    supportingText = if (viewModel.isEditing) {
+                        null
+                    } else {
+                        {
+                            Text(
+                                "No address-book contact or number needed. For " +
+                                    "someone only on Signal, use the name exactly " +
+                                    "as shown there so their messages match.",
+                            )
+                        }
+                    },
+                )
+            } else {
+                // Name and phone numbers come from the linked contact, so they're
+                // shown read-only here — change them in the contact itself.
+                Text(form.displayName, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    text = "Name and numbers come from this contact. " +
+                        "To change them, edit the contact.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             OutlinedTextField(
                 value = form.relationshipTag,

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.phonepvr.friends.data.db.entity.EventEntity
+import com.phonepvr.friends.data.contacts.BondContactMatcher
 import com.phonepvr.friends.data.db.entity.PersonEntity
 import com.phonepvr.friends.data.db.entity.PhoneNumberEntity
 import com.phonepvr.friends.data.repository.PeopleRepository
@@ -28,8 +29,14 @@ import javax.inject.Inject
 data class DateFields(val digits: String = "")
 
 data class PersonFormState(
-    /** Read-only here — a bond's name comes from its linked contact. */
+    /**
+     * The bond's name. Read-only when the bond is linked to an address-book
+     * contact (the contact owns it); editable for manual bonds, which have
+     * no contact — see [nameEditable].
+     */
     val displayName: String = "",
+    /** True when creating a bond, or editing one with no linked contact. */
+    val nameEditable: Boolean = false,
     val relationshipTag: String = "",
     val cadenceTargetDays: String = "",
     val notes: String = "",
@@ -67,6 +74,7 @@ class AddEditPersonViewModel @Inject constructor(
                     loadedPhones = details.phoneNumbers
                     _form.value = PersonFormState(
                         displayName = details.person.displayName,
+                        nameEditable = !BondContactMatcher.isLinked(details.person),
                         relationshipTag = details.person.relationshipTag.orEmpty(),
                         cadenceTargetDays = details.person.cadenceTargetDays?.toString().orEmpty(),
                         notes = details.person.notes.orEmpty(),
@@ -83,6 +91,9 @@ class AddEditPersonViewModel @Inject constructor(
                 }
             }
         } else {
+            // Manual creation: the name is the user's to type (there is no
+            // linked contact to take it from).
+            _form.value = _form.value.copy(nameEditable = true)
             // Pre-fill the cadence for a new person from the configured default.
             viewModelScope.launch {
                 val defaultCadence = settingsRepository.settings.first().defaultCadenceDays
@@ -93,6 +104,10 @@ class AddEditPersonViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun onDisplayNameChange(value: String) {
+        _form.value = _form.value.copy(displayName = value)
     }
 
     fun onTagChange(value: String) {
@@ -118,22 +133,49 @@ class AddEditPersonViewModel @Inject constructor(
     }
 
     fun save(onSaved: () -> Unit) {
-        // Edit-only: a bond always already exists (created via contact import).
-        val existing = loadedPerson ?: run { onSaved(); return }
         val state = _form.value
+        val events = listOfNotNull(
+            state.birthday.toEvent(EventType.BIRTHDAY),
+            state.anniversary.toEvent(EventType.WEDDING_ANNIVERSARY),
+        )
+        val cadence = state.cadenceTargetDays.toIntOrNull()?.takeIf { it > 0 }
+        val tag = state.relationshipTag.trim().ifBlank { null }
+        val notes = state.notes.trim().ifBlank { null }
+        val existing = loadedPerson
+
+        if (existing == null) {
+            // Manual creation: a name-only bond with no linked contact and no
+            // numbers (e.g. someone only reachable on Signal by username).
+            val name = state.displayName.trim()
+            if (name.isEmpty()) return
+            viewModelScope.launch {
+                repository.createManualPerson(
+                    displayName = name,
+                    relationshipTag = tag,
+                    cadenceTargetDays = cadence,
+                    notes = notes,
+                    events = events,
+                )
+                onSaved()
+            }
+            return
+        }
+
         viewModelScope.launch {
-            val now = System.currentTimeMillis()
-            val events = listOfNotNull(
-                state.birthday.toEvent(EventType.BIRTHDAY),
-                state.anniversary.toEvent(EventType.WEDDING_ANNIVERSARY),
-            )
-            val cadence = state.cadenceTargetDays.toIntOrNull()?.takeIf { it > 0 }
+            // The name is only ours to change when no contact owns it; a
+            // blanked-out name field never erases an existing bond's name.
+            val newName = if (state.nameEditable && state.displayName.isNotBlank()) {
+                state.displayName.trim()
+            } else {
+                existing.displayName
+            }
             repository.updatePerson(
                 person = existing.copy(
-                    relationshipTag = state.relationshipTag.trim().ifBlank { null },
+                    displayName = newName,
+                    relationshipTag = tag,
                     cadenceTargetDays = cadence,
-                    notes = state.notes.trim().ifBlank { null },
-                    updatedAt = now,
+                    notes = notes,
+                    updatedAt = System.currentTimeMillis(),
                 ),
                 // Phones are owned by the contact — pass the loaded set back
                 // unchanged so updatePerson's replace doesn't wipe them.

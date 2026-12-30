@@ -43,6 +43,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +77,7 @@ import com.phonepvr.friends.ui.tooltips.Tooltips
 fun PeopleListScreen(
     onOpenPerson: (Long) -> Unit,
     onImportContacts: () -> Unit,
+    onAddManually: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     bottomBar: @Composable () -> Unit,
@@ -161,12 +164,35 @@ fun PeopleListScreen(
         bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbarState) },
         floatingActionButton = {
-            // The single way to add a bond is to pick from your contacts —
-            // there's no free-form manual entry, so the bond always maps to a
-            // real contact (smoother, and keeps names/photos in sync).
+            // Two ways to add a bond: pick from your contacts (the bond then
+            // maps to a real contact — smoother, and keeps names/photos in
+            // sync), or create one manually by name for people who have no
+            // address-book contact at all (e.g. someone only on Signal).
             if (!selection.active) {
-                FloatingActionButton(onClick = onImportContacts) {
-                    Icon(Icons.Filled.Add, contentDescription = "Add a bond from contacts")
+                var showAddMenu by remember { mutableStateOf(false) }
+                Box {
+                    FloatingActionButton(onClick = { showAddMenu = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = "Add a bond")
+                    }
+                    DropdownMenu(
+                        expanded = showAddMenu,
+                        onDismissRequest = { showAddMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("From your contacts") },
+                            onClick = {
+                                showAddMenu = false
+                                onImportContacts()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Manually, by name") },
+                            onClick = {
+                                showAddMenu = false
+                                onAddManually()
+                            },
+                        )
+                    }
                 }
             }
         },

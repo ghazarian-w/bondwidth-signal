@@ -1,8 +1,9 @@
 package com.phonepvr.friends.data.signal
 
 import android.app.Notification
-import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
 import android.service.notification.StatusBarNotification
 
 /**
@@ -11,11 +12,18 @@ import android.service.notification.StatusBarNotification
  * everything downstream (parsing, matching, burst coalescing) is pure and
  * JVM-tested.
  *
- * Person objects in notification extras need API 28; below that the legacy
- * string extras are used on a best-effort basis (display-name matching).
  * The MessagingStyle "user" person is dropped from the people list — the
  * parser wants the *other* participants — and used instead to flag the
  * user's own messages in the thread.
+ *
+ * Person snapshots are read reflectively rather than via the compile-time
+ * person type: the extras carried `android.app.Notification.Person` on
+ * API 28–34 and carry top-level `android.app.Person` on newer releases, and
+ * the nested class is gone from the API 36 stub this compiles against.
+ * Both expose the same getUri/getName/getKey accessors, and reflection
+ * keeps this file free of either symbol. Below API 28 there are no Person
+ * parcelables at all, so the legacy string extras are used on a
+ * best-effort basis (display-name matching).
  */
 object SignalNotificationExtractor {
 
@@ -24,21 +32,18 @@ object SignalNotificationExtractor {
         val extras = notification.extras
         val userPerson = messagingUser(extras)
 
-        val people = peopleRefs(extras, userPerson)
-        val messages = messageRefs(extras, userPerson)
-
         return SignalNotificationData(
             packageName = sbn.packageName,
             notificationKey = sbn.key,
             postTimeMillis = sbn.postTime,
             category = notification.category,
             isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
-            isOngoing = notification.flags and Notification.FLAG_ONGOING != 0,
+            isOngoing = notification.flags and FLAG_ONGOING != 0,
             isGroupConversation = extras.getBoolean(KEY_IS_GROUP_CONVERSATION, false),
             title = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
                 ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
-            people = people,
-            messages = messages,
+            people = peopleRefs(extras, userPerson),
+            messages = messageRefs(extras, userPerson),
         )
     }
 
@@ -49,12 +54,16 @@ object SignalNotificationExtractor {
     private const val KEY_TEXT = "text"
     private const val KEY_TIMESTAMP = "timestamp"
 
-    private fun peopleRefs(extras: Bundle, userPerson: Notification.Person?): List<SignalPersonRef> {
-        val modern = modernPeople(extras)
-        if (modern != null) {
-            return modern
-                .filterNot { userPerson != null && samePerson(it, userPerson) }
-                .map { SignalPersonRef(uri = it.uri?.toString(), name = it.name?.toString()) }
+    // Notification.FLAG_ONGOING, spelled out: the constant is no longer in
+    // the API 36 stub this compiles against, but the flag value is stable.
+    private const val FLAG_ONGOING = 0x00000002
+
+    private fun peopleRefs(extras: Bundle, userPerson: PersonSnapshot?): List<SignalPersonRef> {
+        val modern = parcelableList(extras, Notification.EXTRA_PEOPLE_LIST)
+            .mapNotNull { personSnapshot(it) }
+            .filterNot { userPerson != null && samePerson(it, userPerson) }
+        if (modern.isNotEmpty()) {
+            return modern.map { SignalPersonRef(uri = it.uri, name = it.name) }
         }
         // Pre-API-28 fallback: EXTRA_PEOPLE carried URI/phone strings.
         @Suppress("DEPRECATION")
@@ -67,66 +76,71 @@ object SignalNotificationExtractor {
         }
     }
 
-    private fun modernPeople(extras: Bundle): List<Notification.Person>? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
-        return parcelablePeople(extras, Notification.EXTRA_PEOPLE_LIST)
-    }
+    private fun messagingUser(extras: Bundle): PersonSnapshot? =
+        personSnapshot(parcelable(extras, Notification.EXTRA_MESSAGING_PERSON))
 
-    private fun messagingUser(extras: Bundle): Notification.Person? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
-        return parcelablePerson(extras, Notification.EXTRA_MESSAGING_PERSON)
-    }
-
-    private fun messageRefs(extras: Bundle, userPerson: Notification.Person?): List<SignalMessageRef> {
+    private fun messageRefs(extras: Bundle, userPerson: PersonSnapshot?): List<SignalMessageRef> {
         val bundles = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty()
         return bundles.mapNotNull { it as? Bundle }.map { bundle ->
-            val senderPerson = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                parcelablePerson(bundle, KEY_SENDER_PERSON)
-            } else {
-                null
-            }
+            val senderPerson = personSnapshot(parcelable(bundle, KEY_SENDER_PERSON))
             val legacySenderName = bundle.getCharSequence(KEY_SENDER_NAME)?.toString()
-            val senderName = senderPerson?.name?.toString() ?: legacySenderName
+            val senderName = senderPerson?.name ?: legacySenderName
             SignalMessageRef(
                 timestampMillis = bundle.getLong(KEY_TIMESTAMP, 0L),
                 text = bundle.getCharSequence(KEY_TEXT)?.toString(),
                 senderName = senderName,
-                senderUri = senderPerson?.uri?.toString(),
+                senderUri = senderPerson?.uri,
                 isFromUser = isFromUser(senderPerson, senderName, userPerson),
             )
         }
     }
 
     private fun isFromUser(
-        senderPerson: Notification.Person?,
+        senderPerson: PersonSnapshot?,
         senderName: String?,
-        userPerson: Notification.Person?,
+        userPerson: PersonSnapshot?,
     ): Boolean {
         if (senderPerson != null && userPerson != null) return samePerson(senderPerson, userPerson)
-        val userName = userPerson?.name?.toString()
+        val userName = userPerson?.name
         return !senderName.isNullOrBlank() && !userName.isNullOrBlank() &&
             senderName.equals(userName, ignoreCase = true)
     }
 
-    /** Two Person snapshots are the same person when any identifier matches. */
-    private fun samePerson(a: Notification.Person, b: Notification.Person): Boolean =
+    private data class PersonSnapshot(
+        val uri: String?,
+        val name: String?,
+        val key: String?,
+    )
+
+    /** Two snapshots are the same person when any identifier matches. */
+    private fun samePerson(a: PersonSnapshot, b: PersonSnapshot): Boolean =
         (a.uri != null && a.uri == b.uri) ||
             (a.key != null && a.key == b.key) ||
             (a.name != null && a.name == b.name)
 
-    @Suppress("DEPRECATION")
-    private fun parcelablePerson(extras: Bundle, key: String): Notification.Person? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            extras.getParcelable(key, Notification.Person::class.java)
-        } else {
-            extras.getParcelable(key)
-        }
+    /**
+     * Reads (uri, name, key) off whichever person class the platform put in
+     * the extras. A parcelable answering none of the accessors isn't a
+     * person we can use, so it comes back null.
+     */
+    private fun personSnapshot(parcelable: Parcelable?): PersonSnapshot? {
+        if (parcelable == null) return null
+        fun call(method: String): Any? = runCatching {
+            parcelable.javaClass.getMethod(method).invoke(parcelable)
+        }.getOrNull()
+        val snapshot = PersonSnapshot(
+            uri = (call("getUri") as? Uri)?.toString(),
+            name = (call("getName") as? CharSequence)?.toString(),
+            key = call("getKey") as? String,
+        )
+        return snapshot.takeUnless { it.uri == null && it.name == null && it.key == null }
+    }
 
     @Suppress("DEPRECATION")
-    private fun parcelablePeople(extras: Bundle, key: String): List<Notification.Person> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            extras.getParcelableArrayList(key, Notification.Person::class.java).orEmpty()
-        } else {
-            extras.getParcelableArrayListExtra<Notification.Person>(key).orEmpty()
-        }
+    private fun parcelable(extras: Bundle, key: String): Parcelable? =
+        extras.getParcelable(key)
+
+    @Suppress("DEPRECATION")
+    private fun parcelableList(extras: Bundle, key: String): List<Parcelable> =
+        extras.getParcelableArrayListExtra<Parcelable>(key).orEmpty()
 }

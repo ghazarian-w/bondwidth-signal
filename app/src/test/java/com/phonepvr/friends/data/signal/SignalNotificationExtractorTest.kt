@@ -43,7 +43,6 @@ class SignalNotificationExtractorTest {
             NotificationManager.IMPORTANCE_HIGH,
             notification,
             Process.myUserHandle(),
-            null,
             postTime,
         )
 

@@ -97,11 +97,12 @@ class SignalNotificationExtractorTest {
         // don't surface a readable "timestamp" under Robolectric (reads 0),
         // so the parser's post-time fallback is what sets occurredAt below.
 
-        // And the plain-data result parses end to end.
+        // And the plain-data result parses end to end. Messages embed the
+        // extracted data so a failure shows exactly what the extractor saw.
         val parsed = SignalNotificationParser.parse(data)
-        assertEquals(SignalKind.MESSAGE, parsed?.kind)
-        assertEquals("0r1-abc", parsed?.contactLookupKey)
-        assertEquals(t0, parsed?.occurredAtMillis)
+        assertEquals("kind (data=$data)", SignalKind.MESSAGE, parsed?.kind)
+        assertEquals("lookupKey (data=$data)", "0r1-abc", parsed?.contactLookupKey)
+        assertEquals("occurredAt (data=$data)", t0, parsed?.occurredAtMillis)
         assertTrue(parsed != null)
     }
 

@@ -2,8 +2,6 @@ package com.phonepvr.friends.service
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.Log
-import com.phonepvr.friends.data.chat.ChatNotificationData
 import com.phonepvr.friends.data.chat.ChatNotificationExtractor
 import com.phonepvr.friends.data.chat.DiscordNotificationParser
 import com.phonepvr.friends.data.chat.SignalNotificationParser
@@ -64,26 +62,17 @@ class ChatNotificationListenerService : NotificationListenerService() {
                 when (sbn.packageName) {
                     in SignalNotificationParser.SUPPORTED_PACKAGES -> {
                         if (!settings.signalTrackingEnabled) return@launch
-                        val data = ChatNotificationExtractor.extract(sbn)
-                        val parsed = SignalNotificationParser.parse(data) ?: run {
-                            debugLog("signal", data, "parser=null")
-                            return@launch
-                        }
-                        val result = signalContactRepository.record(parsed)
-                        debugLog("signal", data, "parsed=$parsed result=$result")
+                        val parsed = SignalNotificationParser.parse(
+                            ChatNotificationExtractor.extract(sbn),
+                        ) ?: return@launch
+                        signalContactRepository.record(parsed)
                     }
                     DiscordNotificationParser.PACKAGE -> {
-                        if (!settings.discordTrackingEnabled) {
-                            Log.d(TAG, "discord post but toggle off: ${sbn.key}")
-                            return@launch
-                        }
-                        val data = ChatNotificationExtractor.extract(sbn)
-                        val parsed = DiscordNotificationParser.parse(data) ?: run {
-                            debugLog("discord", data, "parser=null")
-                            return@launch
-                        }
-                        val result = discordContactRepository.record(parsed)
-                        debugLog("discord", data, "parsed=$parsed result=$result")
+                        if (!settings.discordTrackingEnabled) return@launch
+                        val parsed = DiscordNotificationParser.parse(
+                            ChatNotificationExtractor.extract(sbn),
+                        ) ?: return@launch
+                        discordContactRepository.record(parsed)
                     }
                 }
             } catch (e: CancellationException) {
@@ -95,33 +84,8 @@ class ChatNotificationListenerService : NotificationListenerService() {
         }
     }
 
-    /**
-     * TEMP DEBUG (remove after the Discord on-device diagnosis): one line per
-     * chat-app notification showing exactly what the extractor saw and how
-     * far it got. Message text itself is never logged — only its length.
-     */
-    private fun debugLog(app: String, data: ChatNotificationData, outcome: String) {
-        val people = data.people.joinToString(",") { "(${it.name},${it.uri})" }
-        val messages = data.messages.joinToString(",") {
-            "(ts=${it.timestampMillis},sender=${it.senderName},fromUser=${it.isFromUser}," +
-                "textLen=${it.text?.length},senderUri=${it.senderUri})"
-        }
-        Log.d(
-            TAG,
-            "$app post: key=${data.notificationKey} cat=${data.category} " +
-                "summary=${data.isGroupSummary} ongoing=${data.isOngoing} " +
-                "groupConv=${data.isGroupConversation} title=${data.title} " +
-                "people=[$people] messages=[$messages] postTime=${data.postTimeMillis} " +
-                "-> $outcome",
-        )
-    }
-
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
-    }
-
-    private companion object {
-        const val TAG = "BondwidthChat"
     }
 }

@@ -75,7 +75,7 @@ class SmsAutoSyncTest {
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var smsAutoSync: SmsAutoSync
     private lateinit var provider: FakeSmsProvider
-    private lateinit var now: Long
+    private var now: Long = 0L
 
     private val momNumber = "0470123456"
 

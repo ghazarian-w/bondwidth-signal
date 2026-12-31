@@ -25,6 +25,11 @@
     <!-- Read the call log, used to detect recent calls. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
+    <!-- Read the SMS inbox (sender + timestamp only, never message text),
+         used to count incoming texts toward a bond's cadence. Runtime,
+         opt-in in Settings; Bondwidth never becomes the default SMS app. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+
     <!-- Write/delete call-log entries. As the default phone app, Bondwidth
          offers call-history management: clear the history, delete a single
          call, and re-import a previously exported CSV. Runtime. -->

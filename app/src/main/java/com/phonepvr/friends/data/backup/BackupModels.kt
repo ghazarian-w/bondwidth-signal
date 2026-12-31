@@ -33,8 +33,12 @@ import kotlinx.serialization.Serializable
  * source. Same protection as v4: older builds read those strings with
  * valueOf and would crash, so the version check refusing a v6 backup on an
  * older build is the protection. v1–v5 backups still import.
+ *
+ * v7 added the SMS_NOTIFICATION entry source (the interaction type stays
+ * MESSAGE). Same protection again: v1–v6 backups still import, and older
+ * builds refuse a v7 backup cleanly instead of crashing in valueOf.
  */
-const val BACKUP_SCHEMA_VERSION = 6
+const val BACKUP_SCHEMA_VERSION = 7
 
 /**
  * The complete, self-contained contents of a backup. Enum fields are stored

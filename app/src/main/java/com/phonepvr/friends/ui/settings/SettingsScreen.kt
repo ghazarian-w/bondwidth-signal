@@ -495,6 +495,53 @@ fun SettingsScreen(
             }
 
             HorizontalDivider()
+            SectionHeader("SMS")
+            // Switching on also asks for the READ_SMS runtime permission when
+            // it is missing — the toggle alone cannot grant it, and the sync
+            // stays inert until the user allows it. Bondwidth never becomes
+            // the default SMS app; reading the inbox needs no role.
+            val requestSmsPermission = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                if (granted) {
+                    viewModel.syncSmsNow()
+                } else {
+                    viewModel.setSmsTrackingEnabled(false)
+                }
+            }
+            val onSmsTrackingChange: (Boolean) -> Unit = { wantOn ->
+                viewModel.setSmsTrackingEnabled(wantOn)
+                if (wantOn &&
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.READ_SMS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestSmsPermission.launch(Manifest.permission.READ_SMS)
+                }
+            }
+            ListItem(
+                headlineContent = { Text("Track incoming SMS") },
+                supportingContent = {
+                    Text(
+                        "Incoming text messages from tracked people count as contact, so " +
+                            "check-in cadence reflects SMS too. Only who texted you and " +
+                            "when is looked at — message text is never read or stored. " +
+                            "Messages you send aren't seen, but their replies are. A " +
+                            "burst of texts in one conversation counts once.",
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = settings.smsTrackingEnabled,
+                        onCheckedChange = onSmsTrackingChange,
+                    )
+                },
+                modifier = Modifier.clickable {
+                    onSmsTrackingChange(!settings.smsTrackingEnabled)
+                },
+            )
+
+            HorizontalDivider()
             SectionHeader("Security")
             val toggleAppLock: (Boolean) -> Unit = { wantOn ->
                 if (wantOn && !isAppLockAvailable(context)) {

@@ -85,4 +85,17 @@ interface TimelineDao {
             "WHERE personId = :personId AND type = 'DISCORD' AND countsAsContact = 1",
     )
     suspend fun latestDiscordContactAt(personId: Long): Long?
+
+    /**
+     * Latest text-message contact that moved the cadence clock, from any
+     * source (SMS-sync entries and manually logged messages alike). The SMS
+     * sync compares against this to coalesce a conversation's burst of texts
+     * into one entry (see SignalContactRule's burst window, shared by all
+     * chat-style channels).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'MESSAGE' AND countsAsContact = 1",
+    )
+    suspend fun latestMessageContactAt(personId: Long): Long?
 }

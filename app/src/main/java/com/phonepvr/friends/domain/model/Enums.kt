@@ -38,6 +38,12 @@ enum class EntrySource {
 
     /** Detected from a Discord direct-message notification by the listener. */
     DISCORD_NOTIFICATION,
+
+    /**
+     * Detected from the device SMS inbox by the SMS sync objects
+     * (type stays [InteractionType.MESSAGE]; the source records provenance).
+     */
+    SMS_NOTIFICATION,
 }
 
 /** What kind of Signal activity a notification represents. */

@@ -13,6 +13,7 @@ import com.phonepvr.friends.data.chat.ChatNotificationAccess
 import com.phonepvr.friends.data.contacts.VCardBuilder
 import com.phonepvr.friends.data.contacts.VCardImporter
 import com.phonepvr.friends.data.settings.AppSettings
+import com.phonepvr.friends.data.repository.SmsAutoSync
 import com.phonepvr.friends.data.settings.SettingsRepository
 import com.phonepvr.friends.domain.model.ThemeMode
 import com.phonepvr.friends.role.DialerRoleManager
@@ -54,6 +55,7 @@ class SettingsViewModel @Inject constructor(
     private val vCardImporter: VCardImporter,
     private val callLogReader: CallLogReader,
     private val callLogWriter: CallLogWriter,
+    private val smsAutoSync: SmsAutoSync,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
@@ -157,6 +159,15 @@ class SettingsViewModel @Inject constructor(
 
     fun setDiscordTrackingEnabled(enabled: Boolean) = runUpdate {
         settingsRepository.setDiscordTrackingEnabled(enabled)
+    }
+
+    fun setSmsTrackingEnabled(enabled: Boolean) = runUpdate {
+        settingsRepository.setSmsTrackingEnabled(enabled)
+    }
+
+    /** Immediate sync after the SMS permission is granted, so the toggle's effect is visible at once. */
+    fun syncSmsNow() {
+        viewModelScope.launch { runCatching { smsAutoSync.syncAllPeople() } }
     }
 
     fun setBackupNudgeIntervalDays(days: Int) = runUpdate {

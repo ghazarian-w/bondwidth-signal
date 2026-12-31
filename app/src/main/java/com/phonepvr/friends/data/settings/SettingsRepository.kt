@@ -124,11 +124,11 @@ data class AppSettings(
      */
     val discordTrackingEnabled: Boolean = false,
     /**
-     * Count incoming SMS from tracked people as contact by reading the
-     * device SMS inbox (sender + timestamp only; message text is never
-     * read). Off by default; needs the READ_SMS runtime permission on top
-     * of this toggle. Device-local and deliberately NOT part of backups,
-     * like the chat toggles.
+     * Count SMS (incoming and sent) with tracked people as contact by
+     * reading the device SMS store (the other party + timestamp only;
+     * message text is never read). Off by default; needs the READ_SMS
+     * runtime permission on top of this toggle. Device-local and
+     * deliberately NOT part of backups, like the chat toggles.
      */
     val smsTrackingEnabled: Boolean = false,
     /**

@@ -520,14 +520,13 @@ fun SettingsScreen(
                 }
             }
             ListItem(
-                headlineContent = { Text("Track incoming SMS") },
+                headlineContent = { Text("Track SMS") },
                 supportingContent = {
                     Text(
-                        "Incoming text messages from tracked people count as contact, so " +
-                            "check-in cadence reflects SMS too. Only who texted you and " +
-                            "when is looked at — message text is never read or stored. " +
-                            "Messages you send aren't seen, but their replies are. A " +
-                            "burst of texts in one conversation counts once.",
+                        "Text messages to and from tracked people count as contact, so " +
+                            "check-in cadence reflects SMS too. Only who the messages are " +
+                            "with and when is looked at — message text is never read or " +
+                            "stored. A burst of texts in one conversation counts once.",
                     )
                 },
                 trailingContent = {

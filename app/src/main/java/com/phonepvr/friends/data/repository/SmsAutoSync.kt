@@ -14,10 +14,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Pulls incoming texts from the device SMS inbox into every active person's
- * timeline — the SMS counterpart of [CallLogAutoSync]. Entries are
- * [InteractionType.MESSAGE] rows with [EntrySource.SMS_NOTIFICATION], so
- * cadence, Width and Year in Review pick them up like any other contact.
+ * Pulls texts (received and sent) from the device SMS store into every
+ * active person's timeline — the SMS counterpart of [CallLogAutoSync].
+ * Entries are [InteractionType.MESSAGE] rows with
+ * [EntrySource.SMS_NOTIFICATION], so cadence, Width and Year in Review
+ * pick them up like any other contact. Both directions count, like calls:
+ * texting someone resets their cadence clock just as calling them does.
  *
  * Opt-in on two levels, matching the chat trackers: the in-app toggle
  * ([AppSettings.smsTrackingEnabled][com.phonepvr.friends.data.settings.AppSettings.smsTrackingEnabled],
@@ -28,9 +30,9 @@ import javax.inject.Singleton
  * One row per conversation burst: texts arrive in showers, so candidates
  * are inserted oldest-first and any text within
  * [SignalContactRule.BURST_WINDOW_MILLIS] of the last logged message
- * contact (from any source) is the same episode and is skipped — the same
- * coalescing the Signal and Discord listeners apply. Message text is
- * never read (see SmsReader).
+ * contact (from any source, either direction) is the same episode and is
+ * skipped — the same coalescing the Signal and Discord listeners apply.
+ * Message text is never read (see SmsReader).
  *
  * Idempotent: the `callDedupKey` UNIQUE index on provider id makes a
  * repeat run insert nothing (the constraint catch covers two overlapping

@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.Telephony
 import androidx.room.Room
 import com.phonepvr.friends.data.db.FriendsDatabase
 import com.phonepvr.friends.data.db.entity.PersonEntity
@@ -27,18 +28,19 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowContentResolver
 
 /**
- * Incoming texts land in the timeline as MESSAGE entries (SMS_NOTIFICATION
- * source) that move the cadence clock, coalesced to one per conversation
- * burst — the SMS counterpart of the call-log sync. Sender and timestamp
- * only; the provider fake serves rows with no body column at all, mirroring
- * SmsReader never selecting it.
+ * Texts (received and sent) land in the timeline as MESSAGE entries
+ * (SMS_NOTIFICATION source) that move the cadence clock, coalesced to one
+ * per conversation burst across both directions — the SMS counterpart of
+ * the call-log sync. The other party and timestamp only; the provider fake
+ * serves rows with no body column at all, mirroring SmsReader never
+ * selecting it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SmsAutoSyncTest {
 
     private class FakeSmsProvider : ContentProvider() {
-        data class Row(val id: Long, val address: String, val date: Long)
+        data class Row(val id: Long, val address: String, val date: Long, val type: Int)
 
         val rows = mutableListOf<Row>()
         var denyAccess = false
@@ -53,8 +55,8 @@ class SmsAutoSyncTest {
             sortOrder: String?,
         ): Cursor {
             if (denyAccess) throw SecurityException("READ_SMS denied")
-            return MatrixCursor(arrayOf("_id", "address", "date")).apply {
-                rows.forEach { addRow(arrayOf(it.id, it.address, it.date)) }
+            return MatrixCursor(arrayOf("_id", "address", "date", "type")).apply {
+                rows.forEach { addRow(arrayOf(it.id, it.address, it.date, it.type)) }
             }
         }
 
@@ -118,8 +120,19 @@ class SmsAutoSyncTest {
             events = emptyList(),
         )
 
-    private fun sms(id: Long, address: String = momNumber, at: Long = now - 60_000) =
-        provider.rows.add(FakeSmsProvider.Row(id = id, address = address, date = at))
+    private fun sms(
+        id: Long,
+        address: String = momNumber,
+        at: Long = now - 60_000,
+        incoming: Boolean = true,
+    ) = provider.rows.add(
+        FakeSmsProvider.Row(
+            id = id,
+            address = address,
+            date = at,
+            type = if (incoming) Telephony.Sms.MESSAGE_TYPE_INBOX else Telephony.Sms.MESSAGE_TYPE_SENT,
+        ),
+    )
 
     @Test
     fun incomingTextFromABondIsLoggedAsMessageContact() = runBlocking {
@@ -136,6 +149,37 @@ class SmsAutoSyncTest {
         assertTrue(entry.countsAsContact)
         assertEquals("sms:11", entry.callDedupKey)
         assertEquals(now - 60_000, entry.occurredAt)
+    }
+
+    @Test
+    fun outgoingTextFromABondIsLoggedAsMessageContact() = runBlocking {
+        settingsRepository.setSmsTrackingEnabled(true)
+        val personId = createBondWithNumber()
+        sms(id = 21, incoming = false)
+
+        assertEquals(1, smsAutoSync.syncAllPeople())
+
+        val entry = db.timelineDao().getAll().single()
+        assertEquals(personId, entry.personId)
+        assertEquals(InteractionType.MESSAGE, entry.type)
+        assertEquals(EntrySource.SMS_NOTIFICATION, entry.source)
+        assertTrue(entry.countsAsContact)
+        assertEquals("sms:21", entry.callDedupKey)
+    }
+
+    @Test
+    fun aSentTextAnchorsTheBurst_repliesInsideTheWindowCoalesce() = runBlocking {
+        settingsRepository.setSmsTrackingEnabled(true)
+        createBondWithNumber()
+        val t0 = now - 5 * 3_600_000L
+        sms(id = 1, at = t0, incoming = false) // user texts first
+        sms(id = 2, at = t0 + 3600_000L) // reply an hour later: same episode
+        sms(id = 3, at = t0 + 4 * 3_600_000L) // long after: a new episode
+
+        assertEquals(2, smsAutoSync.syncAllPeople())
+
+        val keys = db.timelineDao().getAll().map { it.callDedupKey }.toSet()
+        assertEquals(setOf("sms:1", "sms:3"), keys)
     }
 
     @Test

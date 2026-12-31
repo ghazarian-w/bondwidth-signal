@@ -24,7 +24,7 @@ interface SmsSyncWorkerEntryPoint {
 /**
  * Backstop for [SmsAutoSync]: even when the process is never resumed (so
  * neither the live ContentObserver nor the process-lifecycle resume hook
- * fire), this periodic worker drags new incoming texts into the timeline.
+ * fire), this periodic worker drags new texts into the timeline.
  * Safe no-op while the SMS tracking toggle is off or READ_SMS is missing;
  * idempotent via the timeline `callDedupKey` UNIQUE.
  */

@@ -25,8 +25,8 @@
     <!-- Read the call log, used to detect recent calls. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
-    <!-- Read the SMS inbox (sender + timestamp only, never message text),
-         used to count incoming texts toward a bond's cadence. Runtime,
+    <!-- Read the SMS store (the other party + timestamp only, never message
+         text), used to count texts toward a bond's cadence. Runtime,
          opt-in in Settings; Bondwidth never becomes the default SMS app. -->
     <uses-permission android:name="android.permission.READ_SMS" />
 

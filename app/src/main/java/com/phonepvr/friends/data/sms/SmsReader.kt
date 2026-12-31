@@ -7,24 +7,27 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * One incoming text, reduced to attribution metadata. The message *body* is
+ * One text message, reduced to attribution metadata. The message *body* is
  * deliberately never selected from the provider: Bondwidth needs only who
- * texted the user and when, the same metadata-only rule as the Signal and
- * Discord notification parsers.
+ * the message was exchanged with and when, the same metadata-only rule as
+ * the Signal and Discord notification parsers.
+ *
+ * Both directions are read — unlike Signal/Discord notifications, where the
+ * user's own sends post nothing, the SMS provider exposes the sent box to
+ * any app holding READ_SMS. Drafts, queued and failed rows are left out.
  */
 data class DeviceSms(
-    /** Provider _ID of the inbox row; the stable dedupe identity. */
+    /** Provider _ID of the sms row; unique across boxes, the dedupe identity. */
     val id: Long,
-    /** Sender address as the provider stores it (any formatting). */
+    /** The other party's address as the provider stores it (any formatting). */
     val address: String,
     val timestampMillis: Long,
+    /** True for the inbox (received), false for the sent box. */
+    val isIncoming: Boolean,
 )
 
 /**
- * Read-only access to the SMS inbox via the Telephony content provider.
- *
- * Inbox only: messages the user *sent* live in the sent box and are not
- * read — tracking is about people reaching out, replies included.
+ * Read-only access to SMS (inbox + sent) via the Telephony content provider.
  * Throws [SecurityException] when READ_SMS is not granted; callers treat
  * that as "tracking unavailable", mirroring CallLogReader's callers.
  */
@@ -32,29 +35,36 @@ data class DeviceSms(
 class SmsReader @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
-    /** Incoming texts since [sinceMillis], newest first. */
-    fun recentIncomingSms(sinceMillis: Long): List<DeviceSms> {
+    /** Texts (received and sent) since [sinceMillis], newest first. */
+    fun recentSms(sinceMillis: Long): List<DeviceSms> {
         val messages = mutableListOf<DeviceSms>()
         context.contentResolver.query(
-            Telephony.Sms.Inbox.CONTENT_URI,
+            Telephony.Sms.CONTENT_URI,
             arrayOf(
                 Telephony.Sms._ID,
                 Telephony.Sms.ADDRESS,
                 Telephony.Sms.DATE,
+                Telephony.Sms.TYPE,
             ),
-            "${Telephony.Sms.DATE} >= ?",
-            arrayOf(sinceMillis.toString()),
+            "${Telephony.Sms.DATE} >= ? AND ${Telephony.Sms.TYPE} IN (?, ?)",
+            arrayOf(
+                sinceMillis.toString(),
+                Telephony.Sms.MESSAGE_TYPE_INBOX.toString(),
+                Telephony.Sms.MESSAGE_TYPE_SENT.toString(),
+            ),
             "${Telephony.Sms.DATE} DESC",
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(Telephony.Sms._ID)
             val addressColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.ADDRESS)
             val dateColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
+            val typeColumn = cursor.getColumnIndexOrThrow(Telephony.Sms.TYPE)
             while (cursor.moveToNext()) {
                 messages.add(
                     DeviceSms(
                         id = cursor.getLong(idColumn),
                         address = cursor.getString(addressColumn).orEmpty(),
                         timestampMillis = cursor.getLong(dateColumn),
+                        isIncoming = cursor.getInt(typeColumn) == Telephony.Sms.MESSAGE_TYPE_INBOX,
                     ),
                 )
             }

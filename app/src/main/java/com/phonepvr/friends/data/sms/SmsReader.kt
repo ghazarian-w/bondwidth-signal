@@ -2,6 +2,7 @@ package com.phonepvr.friends.data.sms
 
 import android.content.Context
 import android.provider.Telephony
+import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -69,6 +70,19 @@ class SmsReader @Inject constructor(
                 )
             }
         }
+        // TEMP DEBUG (remove after the SMS on-device diagnosis): count + a
+        // few sample addresses so format mismatches are visible. Never bodies.
+        Log.d(
+            TAG,
+            "provider returned ${messages.size} sms rows; sample=" +
+                messages.take(3).joinToString(",") {
+                    "${it.address}@${it.timestampMillis}${if (it.isIncoming) "" else "(sent)"}"
+                },
+        )
         return messages
+    }
+
+    private companion object {
+        const val TAG = "BondwidthSms" // TEMP DEBUG
     }
 }

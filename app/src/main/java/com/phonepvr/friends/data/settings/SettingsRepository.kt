@@ -111,6 +111,27 @@ data class AppSettings(
      */
     val speedDial: Map<Int, String> = emptyMap(),
     /**
+     * Count incoming Signal chats (and missed Signal calls) as contact via a
+     * notification listener. Off by default: it needs the user to also grant
+     * notification access in system Settings. Device-local and deliberately
+     * NOT part of backups — that grant is per-device and cannot travel.
+     */
+    val signalTrackingEnabled: Boolean = false,
+    /**
+     * Count incoming Discord direct messages from tracked people as contact
+     * via the same notification listener. Off by default for the same reason
+     * as [signalTrackingEnabled], and likewise device-local / not backed up.
+     */
+    val discordTrackingEnabled: Boolean = false,
+    /**
+     * Count SMS (incoming and sent) with tracked people as contact by
+     * reading the device SMS store (the other party + timestamp only;
+     * message text is never read). Off by default; needs the READ_SMS
+     * runtime permission on top of this toggle. Device-local and
+     * deliberately NOT part of backups, like the chat toggles.
+     */
+    val smsTrackingEnabled: Boolean = false,
+    /**
      * Scheduled local backup (opt-in). Everything here is device-local and is
      * deliberately NOT part of the backup snapshot: a folder URI is meaningless on
      * another phone.
@@ -191,6 +212,12 @@ class SettingsRepository @Inject constructor(
                     ?.let { decodeQuickReplies(it) }
                     ?: DEFAULT_QUICK_REPLIES,
                 speedDial = prefs[Keys.SPEED_DIAL]?.let { decodeSpeedDial(it) } ?: emptyMap(),
+                signalTrackingEnabled = prefs[Keys.SIGNAL_TRACKING]
+                    ?: DEFAULTS.signalTrackingEnabled,
+                discordTrackingEnabled = prefs[Keys.DISCORD_TRACKING]
+                    ?: DEFAULTS.discordTrackingEnabled,
+                smsTrackingEnabled = prefs[Keys.SMS_TRACKING]
+                    ?: DEFAULTS.smsTrackingEnabled,
             )
         }
 
@@ -322,6 +349,18 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[Keys.BLOCK_HIDDEN_CALLERS] = enabled }
     }
 
+    suspend fun setSignalTrackingEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SIGNAL_TRACKING] = enabled }
+    }
+
+    suspend fun setDiscordTrackingEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.DISCORD_TRACKING] = enabled }
+    }
+
+    suspend fun setSmsTrackingEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SMS_TRACKING] = enabled }
+    }
+
     /** Replaces the stored quick-reply messages. Trims and drops blanks. */
     suspend fun setQuickReplyMessages(messages: List<String>) {
         val cleaned = messages.map { it.trim() }.filter { it.isNotEmpty() }
@@ -426,6 +465,9 @@ class SettingsRepository @Inject constructor(
         val BLOCK_HIDDEN_CALLERS = booleanPreferencesKey("block_hidden_callers")
         val QUICK_REPLIES = stringPreferencesKey("quick_reply_messages")
         val SPEED_DIAL = stringPreferencesKey("speed_dial_map")
+        val SIGNAL_TRACKING = booleanPreferencesKey("signal_tracking_enabled")
+        val DISCORD_TRACKING = booleanPreferencesKey("discord_tracking_enabled")
+        val SMS_TRACKING = booleanPreferencesKey("sms_tracking_enabled")
         val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
         val AUTO_BACKUP_FOLDER = stringPreferencesKey("auto_backup_folder_uri")
         val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")

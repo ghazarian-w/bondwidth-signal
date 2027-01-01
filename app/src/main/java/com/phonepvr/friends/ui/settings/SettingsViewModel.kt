@@ -9,9 +9,11 @@ import com.phonepvr.friends.data.calllog.CallHistoryCsv
 import com.phonepvr.friends.data.calllog.CallLogReader
 import com.phonepvr.friends.data.calllog.CallLogWriter
 import com.phonepvr.friends.data.contacts.ContactsReader
+import com.phonepvr.friends.data.chat.ChatNotificationAccess
 import com.phonepvr.friends.data.contacts.VCardBuilder
 import com.phonepvr.friends.data.contacts.VCardImporter
 import com.phonepvr.friends.data.settings.AppSettings
+import com.phonepvr.friends.data.repository.SmsAutoSync
 import com.phonepvr.friends.data.settings.SettingsRepository
 import com.phonepvr.friends.domain.model.ThemeMode
 import com.phonepvr.friends.role.DialerRoleManager
@@ -53,6 +55,7 @@ class SettingsViewModel @Inject constructor(
     private val vCardImporter: VCardImporter,
     private val callLogReader: CallLogReader,
     private val callLogWriter: CallLogWriter,
+    private val smsAutoSync: SmsAutoSync,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
@@ -61,6 +64,21 @@ class SettingsViewModel @Inject constructor(
 
     private val _isDefaultDialer = MutableStateFlow(dialerRoleManager.isDefaultDialer())
     val isDefaultDialer: StateFlow<Boolean> = _isDefaultDialer.asStateFlow()
+
+    private val _chatAccessGranted =
+        MutableStateFlow(ChatNotificationAccess.isGranted(appContext))
+    /** Whether Android has granted the chat notification listener access. */
+    val chatAccessGranted: StateFlow<Boolean> = _chatAccessGranted.asStateFlow()
+
+    /** Re-read after returning from the notification-access settings screen. */
+    fun refreshChatAccessState(): Boolean {
+        val granted = ChatNotificationAccess.isGranted(appContext)
+        _chatAccessGranted.value = granted
+        return granted
+    }
+
+    /** Deep link to this app's notification-access toggle in system Settings. */
+    fun makeChatAccessIntent(): Intent = ChatNotificationAccess.settingsIntent(appContext)
 
     /**
      * Re-read after returning from the role picker. Returns the fresh state
@@ -133,6 +151,23 @@ class SettingsViewModel @Inject constructor(
 
     fun setBlockHiddenCallers(enabled: Boolean) = runUpdate {
         settingsRepository.setBlockHiddenCallers(enabled)
+    }
+
+    fun setSignalTrackingEnabled(enabled: Boolean) = runUpdate {
+        settingsRepository.setSignalTrackingEnabled(enabled)
+    }
+
+    fun setDiscordTrackingEnabled(enabled: Boolean) = runUpdate {
+        settingsRepository.setDiscordTrackingEnabled(enabled)
+    }
+
+    fun setSmsTrackingEnabled(enabled: Boolean) = runUpdate {
+        settingsRepository.setSmsTrackingEnabled(enabled)
+    }
+
+    /** Immediate sync after the SMS permission is granted, so the toggle's effect is visible at once. */
+    fun syncSmsNow() {
+        viewModelScope.launch { runCatching { smsAutoSync.syncAllPeople() } }
     }
 
     fun setBackupNudgeIntervalDays(days: Int) = runUpdate {

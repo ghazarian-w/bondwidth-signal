@@ -32,4 +32,11 @@ data class PersonEntity(
     val isArchived: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /**
+     * Other names this person writes under (e.g. their Signal or Discord
+     * display name), newline-separated. Lets chat notifications match a bond
+     * whose contact name differs from the name they use in chat apps.
+     * Bond-owned data (unlike contactId), so it travels in backups.
+     */
+    val aliases: String? = null,
 )

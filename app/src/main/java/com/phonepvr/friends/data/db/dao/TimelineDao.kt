@@ -60,4 +60,42 @@ interface TimelineDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM timeline_entries WHERE callDedupKey = :key)")
     suspend fun existsByCallDedupKey(key: String): Boolean
+
+    /**
+     * Latest Signal contact that moved the cadence clock, from any source
+     * (automatic notification entries and manually logged Signal chats alike).
+     * The Signal listener compares against this to coalesce a conversation's
+     * burst of notifications into one entry (see SignalContactRule).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'SIGNAL' AND countsAsContact = 1",
+    )
+    suspend fun latestSignalContactAt(personId: Long): Long?
+
+    /**
+     * Latest Discord contact that moved the cadence clock, from any source
+     * (automatic notification entries and manually logged Discord chats
+     * alike). The Discord listener compares against this to coalesce a
+     * conversation's burst of notifications into one entry (see
+     * SignalContactRule's burst window, shared by both chat apps).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'DISCORD' AND countsAsContact = 1",
+    )
+    suspend fun latestDiscordContactAt(personId: Long): Long?
+
+    /**
+     * Latest text-message contact that moved the cadence clock, from any
+     * source (SMS-sync entries and manually logged messages alike). The SMS
+     * sync compares against this to coalesce a conversation's burst of texts
+     * into one entry (see SignalContactRule's burst window, shared by all
+     * chat-style channels).
+     */
+    @Query(
+        "SELECT MAX(occurredAt) FROM timeline_entries " +
+            "WHERE personId = :personId AND type = 'MESSAGE' AND countsAsContact = 1",
+    )
+    suspend fun latestMessageContactAt(personId: Long): Long?
 }

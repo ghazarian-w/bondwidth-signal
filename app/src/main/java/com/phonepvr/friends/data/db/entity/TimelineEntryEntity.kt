@@ -37,7 +37,12 @@ data class TimelineEntryEntity(
      * (see CallContactRule), so cadence math ignores them.
      */
     val countsAsContact: Boolean = true,
-    /** Set for call-log entries to prevent importing the same call twice. */
+    /**
+     * Set for call-log entries to prevent importing the same call twice, and
+     * for automatic Signal entries (prefixed "signal:"/"signal-call:") to
+     * prevent double-logging a redelivered notification. The column name is
+     * historical; the UNIQUE index guards both.
+     */
     val callDedupKey: String? = null,
     /** Incoming/outgoing/missed/rejected; null for manual and pre-v2 entries. */
     val callDirection: CallType? = null,

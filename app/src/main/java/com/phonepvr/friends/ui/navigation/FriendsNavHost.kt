@@ -41,6 +41,7 @@ import com.phonepvr.friends.ui.timeline.LogInteractionScreen
 
 object Routes {
     const val PEOPLE_LIST = "people"
+    const val ADD_PERSON = "person/add"
     const val EDIT_PERSON = "person/edit/{personId}"
     const val PERSON_DETAIL = "person/detail/{personId}"
     const val LINK_CONTACT = "person/link/{personId}"
@@ -164,12 +165,20 @@ fun FriendsNavHost(
                 onOpenPerson = { personId ->
                     navController.navigate(Routes.personDetail(personId))
                 },
-                // The Bonds "+" is a contacts-import flow — there's no manual
-                // add screen; bonds are only ever created from a contact.
                 onImportContacts = { navController.navigate(Routes.IMPORT_CONTACTS) },
+                // Manual name-only creation, for people with no address-book
+                // contact (e.g. someone only on Signal).
+                onAddManually = { navController.navigate(Routes.ADD_PERSON) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenBackup = { navController.navigate(Routes.BACKUP) },
                 bottomBar = { FriendsBottomBar(TopLevelTab.PEOPLE, onSelectTab) },
+            )
+        }
+        composable(Routes.ADD_PERSON) {
+            // Same screen as edit, in create mode (no personId argument): the
+            // name field is editable and Save creates a manual, name-only bond.
+            AddEditPersonScreen(
+                onDone = { navController.popBackStack() },
             )
         }
         composable(

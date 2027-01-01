@@ -1,5 +1,6 @@
 package com.phonepvr.friends.ui.timeline
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,12 @@ fun LogInteractionScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("Type", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Five types now (Call…Signal, Other) — let the row scroll rather
+            // than clip the last chip on narrow screens.
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            ) {
                 InteractionType.entries.forEach { type ->
                     FilterChip(
                         selected = form.type == type,

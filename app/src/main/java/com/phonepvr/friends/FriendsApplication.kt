@@ -7,12 +7,15 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.phonepvr.friends.data.calllog.CallLogChangeObserver
 import com.phonepvr.friends.data.contacts.BondContactReconciler
 import com.phonepvr.friends.data.repository.CallLogAutoSync
+import com.phonepvr.friends.data.repository.SmsAutoSync
 import com.phonepvr.friends.data.settings.SettingsRepository
+import com.phonepvr.friends.data.sms.SmsChangeObserver
 import com.phonepvr.friends.widget.WidgetRefreshObserver
 import com.phonepvr.friends.work.scheduleAutoBackupWork
 import com.phonepvr.friends.work.scheduleBackupNudgeWork
 import com.phonepvr.friends.work.scheduleCallLogSyncWork
 import com.phonepvr.friends.work.scheduleReminderWork
+import com.phonepvr.friends.work.scheduleSmsSyncWork
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,12 @@ class FriendsApplication : Application() {
     lateinit var callLogChangeObserver: CallLogChangeObserver
 
     @Inject
+    lateinit var smsAutoSync: SmsAutoSync
+
+    @Inject
+    lateinit var smsChangeObserver: SmsChangeObserver
+
+    @Inject
     lateinit var bondContactReconciler: BondContactReconciler
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -58,6 +67,7 @@ class FriendsApplication : Application() {
                 scheduleAutoBackupWork(this@FriendsApplication, settings.autoBackupFrequency, replace = false)
             }
             scheduleCallLogSyncWork(this@FriendsApplication)
+            scheduleSmsSyncWork(this@FriendsApplication)
         }
         // Live widget refresh: broadcasts an APPWIDGET_UPDATE to the
         // receiver whenever people or the timeline change, debounced.
@@ -67,6 +77,10 @@ class FriendsApplication : Application() {
         // alive land in the timeline without waiting for a cold launch.
         // No-op without READ_CALL_LOG.
         callLogChangeObserver.start(appScope)
+        // Same for the SMS inbox when SMS tracking is switched on: texts
+        // arriving while the process is alive land without a cold launch.
+        // No-op without READ_SMS; the sync also checks the toggle.
+        smsChangeObserver.start(appScope)
         // Keep every bond pointing at its address-book contact across renames:
         // reconciles now and whenever the system contacts change. Must not touch
         // the contacts provider without READ_CONTACTS (a fresh install has none
@@ -83,6 +97,10 @@ class FriendsApplication : Application() {
                         // permission grants that arrived after launch.
                         bondContactReconciler.reconcile()
                         runCatching { callLogAutoSync.syncAllPeople() }
+                        // A grant that arrived after launch also gets its
+                        // observer registered here (start() is idempotent).
+                        smsChangeObserver.start(appScope)
+                        runCatching { smsAutoSync.syncAllPeople() }
                     }
                 }
             },

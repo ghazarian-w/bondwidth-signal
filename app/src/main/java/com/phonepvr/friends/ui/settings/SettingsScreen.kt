@@ -88,6 +88,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val isDefaultDialer by viewModel.isDefaultDialer.collectAsStateWithLifecycle()
+    val chatAccessGranted by viewModel.chatAccessGranted.collectAsStateWithLifecycle()
     val exportState by viewModel.exportState.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val callHistoryExportState by viewModel.callHistoryExportState.collectAsStateWithLifecycle()
@@ -140,6 +141,7 @@ fun SettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshDialerRoleState()
+                viewModel.refreshChatAccessState()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -372,6 +374,170 @@ fun SettingsScreen(
                     Text("Assign contacts to keys 1–9; long-press on the dialpad to call.")
                 },
                 modifier = Modifier.clickable { onOpenSpeedDial() },
+            )
+
+            HorizontalDivider()
+            SectionHeader("Signal")
+            // Switching on also opens Android's notification-access settings
+            // when the system grant is missing — the toggle alone cannot
+            // grant it (and the listener stays inert until the user does).
+            val onSignalTrackingChange: (Boolean) -> Unit = { wantOn ->
+                viewModel.setSignalTrackingEnabled(wantOn)
+                if (wantOn && !chatAccessGranted) {
+                    runCatching { context.startActivity(viewModel.makeChatAccessIntent()) }
+                }
+            }
+            ListItem(
+                headlineContent = { Text("Track Signal chats") },
+                supportingContent = {
+                    Text(
+                        "Incoming Signal messages from tracked people count as contact, so " +
+                            "check-in cadence reflects Signal too — even if you never use the " +
+                            "phone network. Only who wrote and when is looked at; message text " +
+                            "is never stored. Messages you send inside Signal aren't seen, but " +
+                            "their replies are." +
+                            if (settings.signalTrackingEnabled && !chatAccessGranted) {
+                                " Notification access isn't granted yet — tap below to allow it."
+                            } else {
+                                ""
+                            },
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = settings.signalTrackingEnabled,
+                        onCheckedChange = onSignalTrackingChange,
+                    )
+                },
+                modifier = Modifier.clickable {
+                    onSignalTrackingChange(!settings.signalTrackingEnabled)
+                },
+            )
+            if (settings.signalTrackingEnabled) {
+                ListItem(
+                    headlineContent = { Text("Notification access") },
+                    supportingContent = {
+                        Text(
+                            if (chatAccessGranted) {
+                                "Granted. Bondwidth can notice incoming Signal chats."
+                            } else {
+                                "Not granted. Tap to allow it in system Settings. If the " +
+                                    "switch is greyed out, first choose “Allow restricted " +
+                                    "settings” for Bondwidth in its App info " +
+                                    "(sideloaded installs on Android 13+)."
+                            },
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        runCatching { context.startActivity(viewModel.makeChatAccessIntent()) }
+                    },
+                )
+            }
+
+            HorizontalDivider()
+            SectionHeader("Discord")
+            // Same notification-access grant as Signal (one listener serves
+            // both apps); this toggle is Discord's own opt-in.
+            val onDiscordTrackingChange: (Boolean) -> Unit = { wantOn ->
+                viewModel.setDiscordTrackingEnabled(wantOn)
+                if (wantOn && !chatAccessGranted) {
+                    runCatching { context.startActivity(viewModel.makeChatAccessIntent()) }
+                }
+            }
+            ListItem(
+                headlineContent = { Text("Track Discord direct messages") },
+                supportingContent = {
+                    Text(
+                        "Incoming Discord direct messages from tracked people count as contact, " +
+                            "so check-in cadence reflects Discord too. Only direct messages " +
+                            "between you and one person are seen — server channels and group " +
+                            "chats are ignored — and only who wrote and when is looked at; " +
+                            "message text is never stored. Because Discord names differ from " +
+                            "address-book names, record a person's Discord handle as a chat " +
+                            "name (alias) on their bond so their messages match. Messages you " +
+                            "send inside Discord aren't seen, but their replies are." +
+                            if (settings.discordTrackingEnabled && !chatAccessGranted) {
+                                " Notification access isn't granted yet — tap below to allow it."
+                            } else {
+                                ""
+                            },
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = settings.discordTrackingEnabled,
+                        onCheckedChange = onDiscordTrackingChange,
+                    )
+                },
+                modifier = Modifier.clickable {
+                    onDiscordTrackingChange(!settings.discordTrackingEnabled)
+                },
+            )
+            if (settings.discordTrackingEnabled) {
+                ListItem(
+                    headlineContent = { Text("Notification access") },
+                    supportingContent = {
+                        Text(
+                            if (chatAccessGranted) {
+                                "Granted. Bondwidth can notice incoming Discord direct messages."
+                            } else {
+                                "Not granted. Tap to allow it in system Settings. If the " +
+                                    "switch is greyed out, first choose “Allow restricted " +
+                                    "settings” for Bondwidth in its App info " +
+                                    "(sideloaded installs on Android 13+)."
+                            },
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        runCatching { context.startActivity(viewModel.makeChatAccessIntent()) }
+                    },
+                )
+            }
+
+            HorizontalDivider()
+            SectionHeader("SMS")
+            // Switching on also asks for the READ_SMS runtime permission when
+            // it is missing — the toggle alone cannot grant it, and the sync
+            // stays inert until the user allows it. Bondwidth never becomes
+            // the default SMS app; reading the inbox needs no role.
+            val requestSmsPermission = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                if (granted) {
+                    viewModel.syncSmsNow()
+                } else {
+                    viewModel.setSmsTrackingEnabled(false)
+                }
+            }
+            val onSmsTrackingChange: (Boolean) -> Unit = { wantOn ->
+                viewModel.setSmsTrackingEnabled(wantOn)
+                if (wantOn &&
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.READ_SMS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    requestSmsPermission.launch(Manifest.permission.READ_SMS)
+                }
+            }
+            ListItem(
+                headlineContent = { Text("Track SMS") },
+                supportingContent = {
+                    Text(
+                        "Text messages to and from tracked people count as contact, so " +
+                            "check-in cadence reflects SMS too. Only who the messages are " +
+                            "with and when is looked at — message text is never read or " +
+                            "stored. A burst of texts in one conversation counts once.",
+                    )
+                },
+                trailingContent = {
+                    Switch(
+                        checked = settings.smsTrackingEnabled,
+                        onCheckedChange = onSmsTrackingChange,
+                    )
+                },
+                modifier = Modifier.clickable {
+                    onSmsTrackingChange(!settings.smsTrackingEnabled)
+                },
             )
 
             HorizontalDivider()

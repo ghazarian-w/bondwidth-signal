@@ -20,8 +20,25 @@ import kotlinx.serialization.Serializable
  * v3 added optional call direction + duration on [BackupTimelineEntry] and
  * [BackupPendingConfirmation]. v1 and v2 backups still import, with the new
  * fields restored as null.
+ *
+ * v4 added the SIGNAL interaction type and SIGNAL_NOTIFICATION entry source.
+ * Enum vocabulary is part of the format here — older builds read those
+ * strings with valueOf and would crash — so the version check refusing a v4
+ * backup on an older build is the protection. v1–v3 backups still import.
+ *
+ * v5 added the optional per-person chat [BackupPerson.aliases]. v1–v4
+ * backups still import, with aliases restored as null.
+ *
+ * v6 added the DISCORD interaction type and DISCORD_NOTIFICATION entry
+ * source. Same protection as v4: older builds read those strings with
+ * valueOf and would crash, so the version check refusing a v6 backup on an
+ * older build is the protection. v1–v5 backups still import.
+ *
+ * v7 added the SMS_NOTIFICATION entry source (the interaction type stays
+ * MESSAGE). Same protection again: v1–v6 backups still import, and older
+ * builds refuse a v7 backup cleanly instead of crashing in valueOf.
  */
-const val BACKUP_SCHEMA_VERSION = 3
+const val BACKUP_SCHEMA_VERSION = 7
 
 /**
  * The complete, self-contained contents of a backup. Enum fields are stored
@@ -63,6 +80,8 @@ data class BackupPerson(
     val isArchived: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Added in v5. Newline-separated chat aliases; null for pre-v5 entries. */
+    val aliases: String? = null,
 )
 
 @Serializable
@@ -129,6 +148,7 @@ fun PersonEntity.toBackup(): BackupPerson = BackupPerson(
     isArchived = isArchived,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    aliases = aliases,
 )
 
 fun BackupPerson.toEntity(): PersonEntity = PersonEntity(
@@ -143,6 +163,7 @@ fun BackupPerson.toEntity(): PersonEntity = PersonEntity(
     isArchived = isArchived,
     createdAt = createdAt,
     updatedAt = updatedAt,
+    aliases = aliases,
 )
 
 fun PhoneNumberEntity.toBackup(): BackupPhoneNumber = BackupPhoneNumber(

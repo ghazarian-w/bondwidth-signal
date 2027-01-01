@@ -25,6 +25,11 @@
     <!-- Read the call log, used to detect recent calls. -->
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
+    <!-- Read the SMS store (the other party + timestamp only, never message
+         text), used to count texts toward a bond's cadence. Runtime,
+         opt-in in Settings; Bondwidth never becomes the default SMS app. -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+
     <!-- Write/delete call-log entries. As the default phone app, Bondwidth
          offers call-history management: clear the history, delete a single
          call, and re-import a previously exported CSV. Runtime. -->
@@ -231,6 +236,27 @@
             android:permission="android.permission.BIND_SCREENING_SERVICE">
             <intent-filter>
                 <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          Chat contact detection (Signal and Discord): Android binds this
+          listener only after the user grants notification access in system
+          Settings (and the matching in-app Settings toggle is on). It
+          notices incoming Signal chats/calls and Discord direct messages so
+          they can count toward a bond's cadence; the parsers read
+          attribution metadata only, never message text. Declared without
+          notification filter types on purpose: neither app's notifications
+          reliably carry conversation shortcuts across versions, so the
+          parsers filter by package instead. No network permission involved.
+        -->
+        <service
+            android:name=".service.ChatNotificationListenerService"
+            android:exported="false"
+            android:label="@string/chat_notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 

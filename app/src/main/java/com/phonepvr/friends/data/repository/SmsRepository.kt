@@ -1,6 +1,5 @@
 package com.phonepvr.friends.data.repository
 
-import android.util.Log
 import com.phonepvr.friends.data.db.dao.PhoneNumberDao
 import com.phonepvr.friends.data.db.dao.TimelineDao
 import com.phonepvr.friends.data.phone.AndroidPhoneNumberMatcher
@@ -49,8 +48,6 @@ class SmsRepository @Inject constructor(
         val deviceMessages = try {
             smsReader.recentSms(sinceMillis)
         } catch (e: SecurityException) {
-            // TEMP DEBUG (remove after the SMS on-device diagnosis).
-            Log.w(TAG, "SMS provider query denied — READ_SMS not granted?", e)
             return emptyList()
         }
         if (deviceMessages.isEmpty()) return emptyList()
@@ -86,7 +83,5 @@ class SmsRepository @Inject constructor(
     companion object {
         /** Stable identifier for one SMS row, so a re-scan never queues it twice. */
         fun smsDedupKey(providerId: Long): String = "sms:$providerId"
-
-        private const val TAG = "BondwidthSms" // TEMP DEBUG
     }
 }

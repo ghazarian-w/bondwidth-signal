@@ -1,7 +1,6 @@
 package com.phonepvr.friends.data.repository
 
 import android.database.sqlite.SQLiteConstraintException
-import android.util.Log
 import com.phonepvr.friends.data.db.dao.TimelineDao
 import com.phonepvr.friends.data.db.entity.TimelineEntryEntity
 import com.phonepvr.friends.data.settings.SettingsRepository
@@ -53,12 +52,8 @@ class SmsAutoSync @Inject constructor(
 
     /** Timeline rows added across all people. */
     suspend fun syncAllPeople(): Int = syncMutex.withLock {
-        // TEMP DEBUG (remove after the SMS on-device diagnosis).
-        val toggleOn = settingsRepository.settings.first().smsTrackingEnabled
-        Log.d(TAG, "sync start: smsTrackingEnabled=$toggleOn")
-        if (!toggleOn) return 0
+        if (!settingsRepository.settings.first().smsTrackingEnabled) return 0
         val people = peopleRepository.observeActiveWithDetails().first()
-        Log.d(TAG, "sync: ${people.size} active people")
         if (people.isEmpty()) return 0
         var added = 0
         for (detail in people) {
@@ -67,12 +62,6 @@ class SmsAutoSync @Inject constructor(
             // next candidate is compared against.
             val candidates = smsRepository.scanForPerson(personId)
                 .sortedBy { it.deviceSms.timestampMillis }
-            // TEMP DEBUG (remove after the SMS on-device diagnosis).
-            Log.d(
-                TAG,
-                "person ${detail.person.displayName}#${personId}: " +
-                    "phones=${detail.phoneNumbers.size} candidates=${candidates.size}",
-            )
             var lastMessageAt = timelineDao.latestMessageContactAt(personId)
             for (candidate in candidates) {
                 val sms = candidate.deviceSms
@@ -101,11 +90,6 @@ class SmsAutoSync @Inject constructor(
                 }
             }
         }
-        Log.d(TAG, "sync done: added=$added") // TEMP DEBUG
         added
-    }
-
-    private companion object {
-        const val TAG = "BondwidthSms" // TEMP DEBUG
     }
 }
